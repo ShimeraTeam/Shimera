@@ -33,27 +33,27 @@ module medium;
 import phase;
 
 public struct DensityLayer {
-    public float width; // km
-    public float expTerm;
-    public float expScale; // 1/km
-    public float linearTerm; // 1/km
-    public float constantTerm;
+    public float u_dl_width; // km
+    public float u_dl_expTerm;
+    public float u_dl_expScale; // 1/km
+    public float u_dl_linearTerm; // 1/km
+    public float u_dl_constantTerm;
 };
 
 public struct MediumComponent {
-    public float4 scattering; // rgb
-    public float4 absorption; // rgb
-    public DensityLayer layers[2];
-    public int phaseId; // kPhase* from phase.slang
-    public float phaseParam; // anisotropy g for the Mie functions
+    public float4 u_mc_scattering; // rgb
+    public float4 u_mc_absorption; // rgb
+    public DensityLayer u_mc_layers[2];
+    public int u_mc_phaseId; // kPhase* from phase.slang
+    public float u_mc_phaseParam; // anisotropy g for the Mie functions
 };
 
 public float evaluateDensity(DensityLayer l, float h) {
-    return saturate(l.expTerm * exp(l.expScale * h) + l.linearTerm * h + l.constantTerm);
+    return saturate(l.u_dl_expTerm * exp(l.u_dl_expScale * h) + l.u_dl_linearTerm * h + l.u_dl_constantTerm);
 }
 
 public float componentDensity(MediumComponent c, float h) {
-    return h < c.layers[0].width ? evaluateDensity(c.layers[0], h) : evaluateDensity(c.layers[1], h);
+    return h < c.u_mc_layers[0].u_dl_width ? evaluateDensity(c.u_mc_layers[0], h) : evaluateDensity(c.u_mc_layers[1], h);
 }
 
 // Total extinction (1/km) at altitude h. What the transmittance LUT integrates.
@@ -61,8 +61,8 @@ public float3 extinctionAt(MediumComponent components[4], float h) {
     float3 sigmaT = float3(0.0);
     for (int i = 0; i < 4; ++i) {
         const float d = componentDensity(components[i], h);
-        const float3 scattering = components[i].phaseId == kPhaseNone ? float3(0.0) : components[i].scattering.rgb;
-        sigmaT += (scattering + components[i].absorption.rgb) * d;
+        const float3 scattering = components[i].u_mc_phaseId == kPhaseNone ? float3(0.0) : components[i].u_mc_scattering.rgb;
+        sigmaT += (scattering + components[i].u_mc_absorption.rgb) * d;
     }
     return sigmaT;
 }
@@ -78,10 +78,10 @@ public void sampleMedium(MediumComponent components[4], float h, float mu,
     sigmaT = float3(0.0);
     for (int i = 0; i < 4; ++i) {
         const float d = componentDensity(components[i], h);
-        const bool scatters = components[i].phaseId != kPhaseNone;
-        const float3 scattering = scatters ? components[i].scattering.rgb * d : float3(0.0);
+        const bool scatters = components[i].u_mc_phaseId != kPhaseNone;
+        const float3 scattering = scatters ? components[i].u_mc_scattering.rgb * d : float3(0.0);
         sigmaS += scattering;
-        sigmaSPhased += scattering * evaluatePhase(components[i].phaseId, mu, components[i].phaseParam);
-        sigmaT += scattering + components[i].absorption.rgb * d;
+        sigmaSPhased += scattering * evaluatePhase(components[i].u_mc_phaseId, mu, components[i].u_mc_phaseParam);
+        sigmaT += scattering + components[i].u_mc_absorption.rgb * d;
     }
 }

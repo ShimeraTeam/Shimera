@@ -34,9 +34,9 @@ public struct ScatteringResult {
 float3 groundBounce(AtmosphereParams p, Sampler2D transmittanceLut, float3 pos, float3 illuminance) {
     const float r = length(pos);
     const float3 up = pos / r;
-    const float sunCos = dot(up, p.sunDirection.xyz);
+    const float sunCos = dot(up, p.u_ap_sunDirection.xyz);
     const float3 sunT = sampleTransmittance(transmittanceLut, p, r, sunCos);
-    return p.groundAlbedo.rgb / kPi * sunT * saturate(sunCos) * illuminance;
+    return p.u_ap_groundAlbedo.rgb / kPi * sunT * saturate(sunCos) * illuminance;
 }
 
 /* Integrates from `origin` along `dir` (both planet-local km) over [0, maxDistance]. The
@@ -48,27 +48,27 @@ public ScatteringResult integrateScattering(AtmosphereParams p, Sampler2D transm
     float3 L = float3(0.0);
     float3 T = float3(1.0);
 
-    const float3 sun = p.sunDirection.xyz;
+    const float3 sun = p.u_ap_sunDirection.xyz;
     const float mu = dot(dir, sun);
     const float dt = maxDistance / float(sampleCount);
 
     for (int i = 0; i < sampleCount; ++i) {
         const float t = (float(i) + jitter) * dt;
         const float3 pos = origin + dir * t;
-        const float r = max(length(pos), p.groundRadius + 1e-4);
-        const float h = r - p.groundRadius;
+        const float r = max(length(pos), p.u_ap_groundRadius + 1e-4);
+        const float h = r - p.u_ap_groundRadius;
         const float3 up = normalize(pos);
         const float sunCos = dot(up, sun);
 
         float3 sigmaS, sigmaSPhased, sigmaT;
-        sampleMedium(p.components, h, mu, sigmaS, sigmaSPhased, sigmaT);
+        sampleMedium(p.u_ap_components, h, mu, sigmaS, sigmaSPhased, sigmaT);
 
         // The planet's own shadow, no direct sun below the horizon of this sample.
-        const float shadow = intersectsGround(r, sunCos, p.groundRadius) ? 0.0 : 1.0;
+        const float shadow = intersectsGround(r, sunCos, p.u_ap_groundRadius) ? 0.0 : 1.0;
         const float3 sunT = sampleTransmittance(transmittanceLut, p, r, sunCos);
-        const float3 psi = sampleMultiScatter(multiScatterLut, p, r, sunCos) * p.multiScatteringFactor;
+        const float3 psi = sampleMultiScatter(multiScatterLut, p, r, sunCos) * p.u_ap_multiScatteringFactor;
 
-        const float3 S = p.sunIlluminance.rgb * (sunT * shadow * sigmaSPhased + psi * sigmaS);
+        const float3 S = p.u_ap_sunIlluminance.rgb * (sunT * shadow * sigmaSPhased + psi * sigmaS);
         const float3 stepT = exp(-sigmaT * dt);
         const float3 Sint = (S - S * stepT) / max(sigmaT, float3(1e-7));
 
@@ -77,7 +77,7 @@ public ScatteringResult integrateScattering(AtmosphereParams p, Sampler2D transm
     }
 
     if (addGroundBounce)
-        L += T * groundBounce(p, transmittanceLut, origin + dir * maxDistance, p.sunIlluminance.rgb);
+        L += T * groundBounce(p, transmittanceLut, origin + dir * maxDistance, p.u_ap_sunIlluminance.rgb);
 
     ScatteringResult result;
     result.luminance = L;
@@ -94,7 +94,7 @@ public void integrateSecondOrder(AtmosphereParams p, Sampler2D transmittanceLut,
     float3 F = float3(0.0);
     float3 T = float3(1.0);
 
-    const float3 sun = p.sunDirection.xyz;
+    const float3 sun = p.u_ap_sunDirection.xyz;
     const float dt = maxDistance / float(sampleCount);
     const float isotropic = phaseIsotropic();
 
@@ -102,14 +102,14 @@ public void integrateSecondOrder(AtmosphereParams p, Sampler2D transmittanceLut,
         const float t = (float(i) + 0.5) * dt;
         const float3 pos = origin + dir * t;
         const float r = length(pos);
-        const float h = r - p.groundRadius;
+        const float h = r - p.u_ap_groundRadius;
         const float3 up = pos / r;
         const float sunCos = dot(up, sun);
 
         float3 sigmaS, sigmaSPhased, sigmaT;
-        sampleMedium(p.components, h, 1.0, sigmaS, sigmaSPhased, sigmaT);
+        sampleMedium(p.u_ap_components, h, 1.0, sigmaS, sigmaSPhased, sigmaT);
 
-        const float shadow = intersectsGround(r, sunCos, p.groundRadius) ? 0.0 : 1.0;
+        const float shadow = intersectsGround(r, sunCos, p.u_ap_groundRadius) ? 0.0 : 1.0;
         const float3 sunT = sampleTransmittance(transmittanceLut, p, r, sunCos);
 
         const float3 S = sunT * shadow * sigmaS * isotropic;

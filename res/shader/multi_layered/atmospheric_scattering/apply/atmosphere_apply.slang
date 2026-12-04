@@ -30,7 +30,7 @@ import lookups;
 // Sunlight colour reaching a surface at planet-local position `pos` (km).
 public float3 sunTransmittance(AtmosphereParams p, Sampler2D transmittanceLut, float3 pos) {
     const float r = length(pos);
-    const float sunCos = dot(pos / r, p.sunDirection.xyz);
+    const float sunCos = dot(pos / r, p.u_ap_sunDirection.xyz);
     return sampleTransmittance(transmittanceLut, p, r, sunCos);
 }
 

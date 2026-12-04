@@ -27,14 +27,14 @@ import lut_mapping;
 
 // Transmittance from (r, mu) to the top of the atmosphere.
 public float3 sampleTransmittance(Sampler2D lut, AtmosphereParams p, float r, float mu) {
-    const float rc = clamp(r, p.groundRadius, p.topRadius);
-    const float2 uv = transmittanceUv(rc, mu, p.groundRadius, p.topRadius, p.transmittanceLutSize.xy);
+    const float rc = clamp(r, p.u_ap_groundRadius, p.u_ap_topRadius);
+    const float2 uv = transmittanceUv(rc, mu, p.u_ap_groundRadius, p.u_ap_topRadius, p.u_ap_transmittanceLutSize.xy);
     return lut.Sample(uv).rgb;
 }
 
 // Multiple-scattering contribution per unit scattering coefficient, for a unit sun.
 public float3 sampleMultiScatter(Sampler2D lut, AtmosphereParams p, float r, float sunCos) {
-    const float2 uv = multiScatterUv(r, sunCos, p.groundRadius, p.topRadius, p.multiScatterLutSize.xy);
+    const float2 uv = multiScatterUv(r, sunCos, p.u_ap_groundRadius, p.u_ap_topRadius, p.u_ap_multiScatterLutSize.xy);
     return lut.Sample(uv).rgb;
 }
 
@@ -42,7 +42,7 @@ public float3 sampleMultiScatter(Sampler2D lut, AtmosphereParams p, float r, flo
  * direction as azimuth zero, and the perpendicular to complete it. */
 public void skyViewFrame(AtmosphereParams p, out float3 up, out float3 forward, out float3 right) {
     up = cameraUp(p);
-    const float3 sun = p.sunDirection.xyz;
+    const float3 sun = p.u_ap_sunDirection.xyz;
     float3 horizontal = sun - up * dot(sun, up);
     if (dot(horizontal, horizontal) < 1e-8) {
         horizontal = abs(up.y) < 0.99 ? cross(up, float3(0.0, 1.0, 0.0)) : cross(up, float3(1.0, 0.0, 0.0));
@@ -61,20 +61,20 @@ public float3 skyViewDirection(float viewZenithCos, float azimuth, float3 up, fl
 public float3 sampleSkyView(Sampler2D lut, AtmosphereParams p, float3 dir) {
     float3 up, forward, right;
     skyViewFrame(p, up, forward, right);
-    const float r = clampedRadius(p, length(p.cameraPos.xyz));
+    const float r = clampedRadius(p, length(p.u_ap_cameraPos.xyz));
     const float viewZenithCos = dot(dir, up);
     const float azimuth = atan2(dot(dir, right), dot(dir, forward));
-    const bool hitsGround = intersectsGround(r, viewZenithCos, p.groundRadius);
-    const float2 uv = skyViewUv(r, viewZenithCos, azimuth, hitsGround, p.groundRadius, p.skyViewLutSize.xy);
+    const bool hitsGround = intersectsGround(r, viewZenithCos, p.u_ap_groundRadius);
+    const float2 uv = skyViewUv(r, viewZenithCos, azimuth, hitsGround, p.u_ap_groundRadius, p.u_ap_skyViewLutSize.xy);
     return lut.Sample(uv).rgb;
 }
 
 /* Aerial perspective for an opaque pixel at `distance` km. rgb is the in-scattered
  * luminance, a the (mean) transmittance. */
 public float4 sampleAerial(Sampler2D atlas, AtmosphereParams p, float2 screenUv, float distance) {
-    const float slices = p.aerial.x;
-    const float tile = p.aerial.y;
-    const float maxDistance = p.aerial.z;
+    const float slices = p.u_ap_aerial.x;
+    const float tile = p.u_ap_aerial.y;
+    const float maxDistance = p.u_ap_aerial.z;
 
     const float w = aerialDistanceToSlice(distance, slices, maxDistance);
     float t = w - 1.0;

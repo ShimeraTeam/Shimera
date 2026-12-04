@@ -46,16 +46,16 @@ float3 fibonacciDirection(int i, int count) {
 [shader("fragment")]
 float4 fragMain(VertexOutput input) : SV_Target {
     float r, sunCos;
-    multiScatterParams(input.texCoords, u_atm.groundRadius, u_atm.topRadius,
-                       u_atm.multiScatterLutSize.xy, r, sunCos);
+    multiScatterParams(input.texCoords, u_atm.u_ap_groundRadius, u_atm.u_ap_topRadius,
+                       u_atm.u_ap_multiScatterLutSize.xy, r, sunCos);
 
     /* The LUT is indexed by [altitude, sun angle] only, so pick any point with that altitude
      * and a sun direction with that angle, up is +y here. The integrator reads the sun from
      * the params, so a local copy of them carries this texel's sun. */
     AtmosphereParams local = u_atm;
-    local.sunDirection = float4(safeSqrt(1.0 - sunCos * sunCos), sunCos, 0.0, 0.0);
-    local.cameraPos = float4(0.0, r, 0.0, 0.0);
-    const float3 origin = local.cameraPos.xyz;
+    local.u_ap_sunDirection = float4(safeSqrt(1.0 - sunCos * sunCos), sunCos, 0.0, 0.0);
+    local.u_ap_cameraPos = float4(0.0, r, 0.0, 0.0);
+    const float3 origin = local.u_ap_cameraPos.xyz;
 
     float3 secondOrder = float3(0.0);
     float3 transfer = float3(0.0);
@@ -63,9 +63,9 @@ float4 fragMain(VertexOutput input) : SV_Target {
     for (int i = 0; i < u_directions; ++i) {
         const float3 dir = fibonacciDirection(i, u_directions);
         const float mu = dir.y; // cos to up at the origin
-        const bool hitsGround = intersectsGround(r, mu, local.groundRadius);
-        const float maxDistance = hitsGround ? distanceToGround(r, mu, local.groundRadius)
-                                             : distanceToTop(r, mu, local.topRadius);
+        const bool hitsGround = intersectsGround(r, mu, local.u_ap_groundRadius);
+        const float maxDistance = hitsGround ? distanceToGround(r, mu, local.u_ap_groundRadius)
+                                             : distanceToTop(r, mu, local.u_ap_topRadius);
 
         float3 L, F;
         integrateSecondOrder(local, u_transmittanceLut, origin, dir, maxDistance, u_steps, hitsGround, L, F);

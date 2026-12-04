@@ -37,8 +37,8 @@ uniform int u_samples;
 
 [shader("fragment")]
 float4 fragMain(VertexOutput input) : SV_Target {
-    const float slices = u_atm.aerial.x;
-    const float maxDistance = u_atm.aerial.z;
+    const float slices = u_atm.u_ap_aerial.x;
+    const float maxDistance = u_atm.u_ap_aerial.z;
 
     // Which tile, and where inside it.
     const float x = input.texCoords.x * slices;
@@ -46,14 +46,14 @@ float4 fragMain(VertexOutput input) : SV_Target {
     const float2 screenUv = float2(x - slice, input.texCoords.y);
 
     const DepthConvention conv = depthConvention(u_view);
-    const float3 viewDir = viewRayDirection(screenUv, u_view.invProjection, conv);
-    const float3 dir = normalize(mul(u_view.viewToPlanet, float4(viewDir, 0.0)).xyz);
-    const float3 origin = u_atm.cameraPos.xyz;
+    const float3 viewDir = viewRayDirection(screenUv, u_view.u_vp_invProjection, conv);
+    const float3 dir = normalize(mul(u_view.u_vp_viewToPlanet, float4(viewDir, 0.0)).xyz);
+    const float3 origin = u_atm.u_ap_cameraPos.xyz;
 
     const float4 nothing = float4(0.0, 0.0, 0.0, 1.0);
 
     float tTop0, tTop1;
-    if (!raySphere(origin, dir, u_atm.topRadius, tTop0, tTop1) || tTop1 <= 0.0)
+    if (!raySphere(origin, dir, u_atm.u_ap_topRadius, tTop0, tTop1) || tTop1 <= 0.0)
         return nothing;
 
     float tStart = max(tTop0, 0.0);
@@ -61,7 +61,7 @@ float4 fragMain(VertexOutput input) : SV_Target {
 
     // The froxels only ever serve geometry, which in sky mode lies on the host's flat ground.
     float tGround0, tGround1;
-    if (!isFlatWorld(u_view) && raySphere(origin, dir, u_atm.groundRadius, tGround0, tGround1) && tGround0 > 0.0)
+    if (!isFlatWorld(u_view) && raySphere(origin, dir, u_atm.u_ap_groundRadius, tGround0, tGround1) && tGround0 > 0.0)
         tEnd = min(tEnd, tGround0);
 
     if (tEnd <= tStart)

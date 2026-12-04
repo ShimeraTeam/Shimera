@@ -219,55 +219,55 @@ void AtmosphericScattering::computeFrame() {
 
 void AtmosphericScattering::uploadAtmosphere(GLPostProcessor& pass) const {
     const std::string a = "u_atm";
-    pass.trySetUniform(member(a, "groundRadius"), m_frame.groundRadius);
-    pass.trySetUniform(member(a, "topRadius"), m_frame.topRadius);
-    pass.trySetUniform(member(a, "multiScatteringFactor"), m_profile.multiScatteringFactor);
-    pass.trySetUniform(member(a, "sunAngularRadius"),
+    pass.trySetUniform(member(a, "u_ap_groundRadius"), m_frame.groundRadius);
+    pass.trySetUniform(member(a, "u_ap_topRadius"), m_frame.topRadius);
+    pass.trySetUniform(member(a, "u_ap_multiScatteringFactor"), m_profile.multiScatteringFactor);
+    pass.trySetUniform(member(a, "u_ap_sunAngularRadius"),
                        m_sunAngularRadiusDeg * std::numbers::pi_v<float> / 180.0f);
-    pass.trySetUniform(member(a, "groundAlbedo"), xyz0(m_profile.groundAlbedo));
-    pass.trySetUniform(member(a, "sunIlluminance"), xyz0(m_sunIlluminance));
-    pass.trySetUniform(member(a, "sunDirection"), xyz0(m_frame.sunDirection));
-    pass.trySetUniform(member(a, "cameraPos"), xyz0(m_frame.cameraPosKm));
+    pass.trySetUniform(member(a, "u_ap_groundAlbedo"), xyz0(m_profile.groundAlbedo));
+    pass.trySetUniform(member(a, "u_ap_sunIlluminance"), xyz0(m_sunIlluminance));
+    pass.trySetUniform(member(a, "u_ap_sunDirection"), xyz0(m_frame.sunDirection));
+    pass.trySetUniform(member(a, "u_ap_cameraPos"), xyz0(m_frame.cameraPosKm));
 
     for (std::size_t i = 0; i < 4; ++i) {
         const MediumComponent c = scaledComponent(i);
-        const std::string base = a + ".components[" + std::to_string(i) + "]";
-        pass.trySetUniform(member(base, "scattering"), xyz0(c.scattering));
-        pass.trySetUniform(member(base, "absorption"), xyz0(c.absorption));
-        pass.trySetUniform(member(base, "phaseId"), static_cast<int>(c.phase));
-        pass.trySetUniform(member(base, "phaseParam"), c.anisotropy);
+        const std::string base = a + ".u_ap_components[" + std::to_string(i) + "]";
+        pass.trySetUniform(member(base, "u_mc_scattering"), xyz0(c.scattering));
+        pass.trySetUniform(member(base, "u_mc_absorption"), xyz0(c.absorption));
+        pass.trySetUniform(member(base, "u_mc_phaseId"), static_cast<int>(c.phase));
+        pass.trySetUniform(member(base, "u_mc_phaseParam"), c.anisotropy);
         for (std::size_t l = 0; l < 2; ++l) {
-            const std::string layer = base + ".layers[" + std::to_string(l) + "]";
-            pass.trySetUniform(member(layer, "width"), c.density[l].width);
-            pass.trySetUniform(member(layer, "expTerm"), c.density[l].expTerm);
-            pass.trySetUniform(member(layer, "expScale"), c.density[l].expScale);
-            pass.trySetUniform(member(layer, "linearTerm"), c.density[l].linearTerm);
-            pass.trySetUniform(member(layer, "constantTerm"), c.density[l].constantTerm);
+            const std::string layer = base + ".u_mc_layers[" + std::to_string(l) + "]";
+            pass.trySetUniform(member(layer, "u_dl_width"), c.density[l].width);
+            pass.trySetUniform(member(layer, "u_dl_expTerm"), c.density[l].expTerm);
+            pass.trySetUniform(member(layer, "u_dl_expScale"), c.density[l].expScale);
+            pass.trySetUniform(member(layer, "u_dl_linearTerm"), c.density[l].linearTerm);
+            pass.trySetUniform(member(layer, "u_dl_constantTerm"), c.density[l].constantTerm);
         }
     }
 
     const auto lutSize = [](const int w, const int h) {
         return Vec4(static_cast<float>(w), static_cast<float>(h), 1.0f / static_cast<float>(w), 1.0f / static_cast<float>(h));
     };
-    pass.trySetUniform(member(a, "transmittanceLutSize"), lutSize(kTransmittanceWidth, kTransmittanceHeight));
-    pass.trySetUniform(member(a, "multiScatterLutSize"), lutSize(kMultiScatterSize, kMultiScatterSize));
-    pass.trySetUniform(member(a, "skyViewLutSize"), lutSize(kSkyViewWidth, kSkyViewHeight));
+    pass.trySetUniform(member(a, "u_ap_transmittanceLutSize"), lutSize(kTransmittanceWidth, kTransmittanceHeight));
+    pass.trySetUniform(member(a, "u_ap_multiScatterLutSize"), lutSize(kMultiScatterSize, kMultiScatterSize));
+    pass.trySetUniform(member(a, "u_ap_skyViewLutSize"), lutSize(kSkyViewWidth, kSkyViewHeight));
     // Aerial distance is authored in profile km, a rescaled planet shrinks it with the air.
-    pass.trySetUniform(member(a, "aerial"), Vec4(static_cast<float>(kAerialSlices), static_cast<float>(kAerialTile),
+    pass.trySetUniform(member(a, "u_ap_aerial"), Vec4(static_cast<float>(kAerialSlices), static_cast<float>(kAerialTile),
                                                  m_profile.aerialMaxDistanceKm / m_frame.mediumScale, 0.0f));
-    pass.trySetUniform(member(a, "sunDisk"), Vec4(m_sunDiskIntensity, m_sunLimbDarkening, 0.0f, 0.0f));
+    pass.trySetUniform(member(a, "u_ap_sunDisk"), Vec4(m_sunDiskIntensity, m_sunLimbDarkening, 0.0f, 0.0f));
 }
 
 void AtmosphericScattering::uploadView(GLPostProcessor& pass) const {
     const std::string v = "u_view";
-    pass.trySetUniform(member(v, "invProjection"), m_frame.invProjection);
-    pass.trySetUniform(member(v, "viewToPlanet"), m_frame.viewToPlanet);
-    pass.trySetUniform(member(v, "depth"), Vec4(
+    pass.trySetUniform(member(v, "u_vp_invProjection"), m_frame.invProjection);
+    pass.trySetUniform(member(v, "u_vp_viewToPlanet"), m_frame.viewToPlanet);
+    pass.trySetUniform(member(v, "u_vp_depth"), Vec4(
         m_depthConvention.range == DepthConvention::Range::NegOneToOne ? 0 : 1,
         m_depthConvention.reversed ? 1 : 0,
         m_depthConvention.flipY ? 1 : 0,
         0));
-    pass.trySetUniform(member(v, "scale"), Vec4(m_frame.kmPerUnit, std::max(m_aerialDistanceScale, 0.0f),
+    pass.trySetUniform(member(v, "u_vp_scale"), Vec4(m_frame.kmPerUnit, std::max(m_aerialDistanceScale, 0.0f),
                                                 m_scaleMode == ScaleMode::Sky ? 1.0f : 0.0f, 0.0f));
 }
 

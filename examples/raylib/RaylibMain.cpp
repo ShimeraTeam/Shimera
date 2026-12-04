@@ -42,7 +42,14 @@ constexpr float kSkyHazeScale = 20.0f;
 constexpr float kSkyGroundSize = 16000.0f;
 
 constexpr float kMouseSensitivity = 0.12f; // degrees per pixel
-constexpr float kMinHeight = 0.5f; // the camera stays this far above the ground
+constexpr float kMinHeight = 0.5f; // the ground movement stays this far above the ground
+
+constexpr float kFreeSpeedPlanet = 150.0f; // units per second when entering each world
+constexpr float kFreeSpeedSky = 20.0f;
+constexpr float kFreeSpeedMin = 0.5f;
+constexpr float kFreeSpeedMax = 5000.0f;
+constexpr float kFreeSpeedStep = 1.2f; // per mouse wheel notch
+constexpr float kRollSpeed = 60.0f; // degrees per second
 
 // The two props, in both worlds.
 const Color kPillarColor{214, 79, 56, 255};
@@ -53,8 +60,16 @@ constexpr float kPropSink = 0.5f; // into the planet, so its flat triangles neve
 void printHelp() {
     std::cout <<
         "Shimera - Raylib atmosphere example\n"
-        "  Right mouse + move   look around\n"
-        "  W/A/S/D, Q/E         move (speed follows the height), Shift = faster\n"
+        "  F                    switch free camera / ground movement\n"
+        "  Free camera:\n"
+        "    Mouse              look around\n"
+        "    W/A/S/D, Q/E       move, down / up (Shift = faster, Ctrl = slower)\n"
+        "    Z/C                roll left / right\n"
+        "    Mouse wheel        speed\n"
+        "  Ground movement:\n"
+        "    Right mouse + move look around\n"
+        "    W/A/S/D, Q/E       move (speed follows the height), Shift = faster\n"
+        "  Both:\n"
         "  I/K, J/L             sun elevation / azimuth      T  toggle sun motion\n"
         "  M                    switch planet / flat ground (sky mode)\n"
         "  Esc                  quit\n";
@@ -94,6 +109,7 @@ void RaylibMain::InitShimera() {
        .withSunIlluminance({kSunIntensity, kSunIntensity, kSunIntensity})
        .withSceneLinear(false); // raylib draws plain 8-bit colours
     applyMode();
+    setFreeCam(m_freeCam);
 
     printHelp();
 }
@@ -121,6 +137,27 @@ void RaylibMain::applyMode() {
         m_camera.target = Vector3{0.0f, 0.0f, 0.0f};
     }
     m_camera.up = Vector3{0.0f, 1.0f, 0.0f};
+    m_freeSpeed = m_skyMode ? kFreeSpeedSky : kFreeSpeedPlanet;
+    syncFreeCam();
+}
+
+// The free camera captures the cursor, the ground movement gives it back.
+void RaylibMain::setFreeCam(const bool enabled) {
+    m_freeCam = enabled;
+    if (enabled) {
+        syncFreeCam();
+        DisableCursor();
+        m_skipMouse = true;
+    } else {
+        EnableCursor();
+    }
+}
+
+// Takes the orientation from the camera, so switching never makes the view jump.
+void RaylibMain::syncFreeCam() {
+    m_freeForward = Vector3Normalize(Vector3Subtract(m_camera.target, m_camera.position));
+    const Vector3 right = Vector3Normalize(Vector3CrossProduct(m_freeForward, m_camera.up));
+    m_freeUp = Vector3CrossProduct(right, m_freeForward);
 }
 
 void RaylibMain::run() {
@@ -141,7 +178,13 @@ void RaylibMain::update(const float dt) {
         m_skyMode = !m_skyMode;
         applyMode();
     }
-    updateCamera(dt);
+    if (IsKeyPressed(KEY_F))
+        setFreeCam(!m_freeCam);
+
+    if (m_freeCam)
+        updateFreeCam(dt);
+    else
+        updateGroundCamera(dt);
     updateSun(dt);
 }
 
@@ -164,9 +207,50 @@ void RaylibMain::updateSun(const float dt) {
     m_sunAzimuth = std::fmod(m_sunAzimuth + 360.0f, 360.0f);
 }
 
-/* A free camera, right mouse to look, WASD to fly, Q/E down and up.
+/* Full freedom, every rotation is around the camera's own axes and nothing stops it, so it
+ * can roll, loop, and go through the ground. */
+void RaylibMain::updateFreeCam(const float dt) {
+    const Vector2 delta = m_skipMouse || !IsWindowFocused() ? Vector2{0.0f, 0.0f} : GetMouseDelta();
+    m_skipMouse = false;
+
+    m_freeForward = Vector3RotateByAxisAngle(m_freeForward, m_freeUp, -delta.x * kMouseSensitivity * DEG2RAD);
+    Vector3 right = Vector3CrossProduct(m_freeForward, m_freeUp);
+    const float pitch = -delta.y * kMouseSensitivity * DEG2RAD;
+    m_freeForward = Vector3RotateByAxisAngle(m_freeForward, right, pitch);
+    m_freeUp = Vector3RotateByAxisAngle(m_freeUp, right, pitch);
+
+    float roll = 0.0f;
+    if (IsKeyDown(KEY_C)) roll += kRollSpeed * dt * DEG2RAD;
+    if (IsKeyDown(KEY_Z)) roll -= kRollSpeed * dt * DEG2RAD;
+    m_freeUp = Vector3RotateByAxisAngle(m_freeUp, m_freeForward, roll);
+
+    // Rounding errors add up over the frames, keep the axes unit and perpendicular.
+    m_freeForward = Vector3Normalize(m_freeForward);
+    right = Vector3Normalize(Vector3CrossProduct(m_freeForward, m_freeUp));
+    m_freeUp = Vector3CrossProduct(right, m_freeForward);
+
+    m_freeSpeed = std::clamp(m_freeSpeed * std::pow(kFreeSpeedStep, GetMouseWheelMove()), kFreeSpeedMin, kFreeSpeedMax);
+    float speed = m_freeSpeed;
+    if (IsKeyDown(KEY_LEFT_SHIFT)) speed *= 4.0f;
+    if (IsKeyDown(KEY_LEFT_CONTROL)) speed *= 0.25f;
+
+    Vector3 move{0, 0, 0};
+    if (IsKeyDown(KEY_W)) move = Vector3Add(move, m_freeForward);
+    if (IsKeyDown(KEY_S)) move = Vector3Subtract(move, m_freeForward);
+    if (IsKeyDown(KEY_D)) move = Vector3Add(move, right);
+    if (IsKeyDown(KEY_A)) move = Vector3Subtract(move, right);
+    if (IsKeyDown(KEY_E)) move = Vector3Add(move, m_freeUp);
+    if (IsKeyDown(KEY_Q)) move = Vector3Subtract(move, m_freeUp);
+    m_camera.position = Vector3Add(m_camera.position, Vector3Scale(Vector3Normalize(move), speed * dt));
+
+    // A distant target keeps the view direction precise far from the origin.
+    m_camera.target = Vector3Add(m_camera.position, Vector3Scale(m_freeForward, 100.0f));
+    m_camera.up = m_freeUp;
+}
+
+/* Movement tied to the ground, right mouse to look, WASD to fly, Q/E down and up.
  * Speed scale the more close to the ground */
-void RaylibMain::updateCamera(const float dt) {
+void RaylibMain::updateGroundCamera(const float dt) {
     if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
         const Vector2 delta = GetMouseDelta();
         const Vector3 forward = Vector3Normalize(Vector3Subtract(m_camera.target, m_camera.position));
@@ -240,8 +324,15 @@ void RaylibMain::drawFlatWorld() const {
 }
 
 void RaylibMain::draw() {
-    // raylib's default clip planes (0.01 .. 1000) are too short for either world.
-    rlSetClipPlanes(0.1, m_skyMode ? 12000.0 : 5000.0);
+    /* raylib's default clip planes (0.01 .. 1000) are too short for either world. Around the
+     * planet they follow the distance, so it stays whole and precise however far we fly. */
+    if (m_skyMode) {
+        rlSetClipPlanes(0.1, 12000.0);
+    } else {
+        const float distance = Vector3Length(m_camera.position);
+        rlSetClipPlanes(std::clamp((distance - kPlanetRadius) * 0.01f, 0.1f, 100.0f),
+                        std::max(distance + 2.0f * kPlanetRadius, 5000.0f));
+    }
 
     m_scene->begin();
         ClearBackground(BLACK);

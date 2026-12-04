@@ -83,8 +83,8 @@ float4 finish(float3 linearColor, float alpha) {
 /* The sun as a disk of angular radius sunAngularRadius with a soft edge and simple limb
  * darkening. */
 float3 sunDisk(float3 dir) {
-    const float cosRadius = cos(u_atm.sunAngularRadius);
-    const float cosAngle = dot(dir, u_atm.sunDirection.xyz);
+    const float cosRadius = cos(u_atm.u_ap_sunAngularRadius);
+    const float cosAngle = dot(dir, u_atm.u_ap_sunDirection.xyz);
     const float softness = (1.0 - cosRadius) * 0.125;
     const float edge = smoothstep(cosRadius - softness, cosRadius + softness, cosAngle);
     if (edge <= 0.0)
@@ -93,8 +93,8 @@ float3 sunDisk(float3 dir) {
     const float radiance = 1.0 / (kPi * max(sinRadius * sinRadius, 1e-8));
     // Fraction of the radius from the centre, 0 at the centre, 1 at the rim.
     const float t = saturate((1.0 - cosAngle) / max(1.0 - cosRadius, 1e-8));
-    const float limb = 1.0 - u_atm.sunDisk.y * (1.0 - safeSqrt(1.0 - t * t));
-    return u_atm.sunIlluminance.rgb * (radiance * u_atm.sunDisk.x * limb * edge);
+    const float limb = 1.0 - u_atm.u_ap_sunDisk.y * (1.0 - safeSqrt(1.0 - t * t));
+    return u_atm.u_ap_sunIlluminance.rgb * (radiance * u_atm.u_ap_sunDisk.x * limb * edge);
 }
 
 /* `dir` raised to just above the horizon, keeping its compass direction. Used when the
@@ -104,7 +104,7 @@ float3 liftAboveHorizon(float3 dir, float r) {
     float3 flat = dir - up * dot(dir, up);
     if (dot(flat, flat) < 1e-10)
         flat = abs(up.x) < 0.9 ? cross(up, float3(1.0, 0.0, 0.0)) : cross(up, float3(0.0, 0.0, 1.0));
-    const float c = horizonCos(r, u_atm.groundRadius) + 1e-3;
+    const float c = horizonCos(r, u_atm.u_ap_groundRadius) + 1e-3;
     return up * c + normalize(flat) * safeSqrt(1.0 - c * c);
 }
 
@@ -125,10 +125,10 @@ float4 debugView(float2 uv, bool isSky, float3 origin, float3 dir, float geomDis
     if (isSky)
         return float4(0.1, 0.2, 0.8, 1.0);
     const float3 pos = origin + dir * geomDistance;
-    const float h = length(pos) - u_atm.groundRadius;
-    if (h < -(u_atm.topRadius - u_atm.groundRadius) * 0.05)
+    const float h = length(pos) - u_atm.u_ap_groundRadius;
+    if (h < -(u_atm.u_ap_topRadius - u_atm.u_ap_groundRadius) * 0.05)
         return float4(0.8, 0.1, 0.1, 1.0);
-    const float band = frac(h / ((u_atm.topRadius - u_atm.groundRadius) * 0.1));
+    const float band = frac(h / ((u_atm.u_ap_topRadius - u_atm.u_ap_groundRadius) * 0.1));
     return float4(band, band, band, 1.0);
 }
 
@@ -141,25 +141,25 @@ float4 fragMain(VertexOutput input) : SV_Target {
     const DepthConvention conv = depthConvention(u_view);
     const bool isSky = isFarPlane(raw, conv);
 
-    const float3 viewDir = viewRayDirection(uv, u_view.invProjection, conv);
-    const float3 dir = normalize(mul(u_view.viewToPlanet, float4(viewDir, 0.0)).xyz);
-    const float3 origin = u_atm.cameraPos.xyz;
+    const float3 viewDir = viewRayDirection(uv, u_view.u_vp_invProjection, conv);
+    const float3 dir = normalize(mul(u_view.u_vp_viewToPlanet, float4(viewDir, 0.0)).xyz);
+    const float3 origin = u_atm.u_ap_cameraPos.xyz;
 
     float geomDistance = 1e30;
     if (!isSky) {
-        const float3 viewPos = viewPositionFromDepth(uv, raw, u_view.invProjection, conv);
-        geomDistance = length(viewPos) * u_view.scale.x * u_view.scale.y;
+        const float3 viewPos = viewPositionFromDepth(uv, raw, u_view.u_vp_invProjection, conv);
+        geomDistance = length(viewPos) * u_view.u_vp_scale.x * u_view.u_vp_scale.y;
     }
 
     if (u_debugMode >= 2)
         return debugView(uv, isSky, origin, dir, geomDistance);
 
     const float r = length(origin);
-    const bool inside = r < u_atm.topRadius;
+    const bool inside = r < u_atm.u_ap_topRadius;
 
     // Where the ray crosses the atmosphere, clipped to the scene's own geometry.
     float tTop0, tTop1;
-    const bool hitsAtmosphere = raySphere(origin, dir, u_atm.topRadius, tTop0, tTop1) && tTop1 > 0.0;
+    const bool hitsAtmosphere = raySphere(origin, dir, u_atm.u_ap_topRadius, tTop0, tTop1) && tTop1 > 0.0;
 
     float3 sceneLinear = decodeScene(scene.rgb);
 
@@ -176,7 +176,7 @@ float4 fragMain(VertexOutput input) : SV_Target {
     /* The planet itself, as a sphere, in case the host draws nothing there or draws it
      * slightly smaller. */
     float tGround0, tGround1;
-    const bool hitsGround = raySphere(origin, dir, u_atm.groundRadius, tGround0, tGround1)
+    const bool hitsGround = raySphere(origin, dir, u_atm.u_ap_groundRadius, tGround0, tGround1)
                             && tGround0 > 0.0 && tGround0 < tEnd
                             && (isSky || !isFlatWorld(u_view));
     const bool virtualGround = hitsGround && isSky;
@@ -205,7 +205,7 @@ float4 fragMain(VertexOutput input) : SV_Target {
                 const float rc = clampedRadius(u_atm, r);
                 T = sampleTransmittance(u_transmittanceLut, u_atm, rc, dot(cameraUp(u_atm), dir));
             }
-        } else if (inside && !isSky && geomDistance <= u_atm.aerial.z) {
+        } else if (inside && !isSky && geomDistance <= u_atm.u_ap_aerial.z) {
             const float4 ap = sampleAerial(u_aerialLut, u_atm, uv, geomDistance);
             L = ap.rgb;
             T = float3(ap.a);
