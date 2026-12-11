@@ -98,11 +98,13 @@ target("shaders")
         -- slangc => SPIR-V -> spirv-cross => GLSL 330.
         -- opts.includedirs: extra -I search paths for `import` and #include.
         -- opts.outdir: where the GLSL lands (default: res/shader/generated).
+        -- opts.varyings: names given to the stage's varyings, by location (default: v_texCoords).
         local function compile(sourcefile, entry, stage, ext, io_dir, opts)
             opts = opts or {}
             local outdir = opts.outdir or outputdir
-            local spv = path.join(spvdir, path.basename(sourcefile) .. "." .. ext .. ".spv")
             local glsl = path.join(outdir, path.basename(sourcefile) .. "." .. ext)
+            local spv = path.join(spvdir, path.relative(glsl, outputdir) .. ".spv")
+            os.mkdir(path.directory(spv))
 
             -- -no-mangle keeps the original uniform names, which is what lets GLShader find
             -- them through OpenGL's own uses instead of a generated layout table.
@@ -113,9 +115,13 @@ target("shaders")
                 table.insert(args, dir)
             end
             os.vrunv(slangc, args)
-            os.vrunv(spirvcross, {spv, "--version", "330", "--no-es", "--no-420pack-extension",
-                                  "--rename-interface-variable", io_dir, "0", "v_texCoords",
-                                  "--output", glsl})
+
+            local crossargs = {spv, "--version", "330", "--no-es", "--no-420pack-extension"}
+            for location, name in ipairs(opts.varyings or {"v_texCoords"}) do
+                table.join2(crossargs, {"--rename-interface-variable", io_dir, tostring(location - 1), name})
+            end
+            table.join2(crossargs, {"--output", glsl})
+            os.vrunv(spirvcross, crossargs)
         end
 
         -- The shared vertex half, compiled once for every effect (see postprocess.slang).
@@ -162,6 +168,26 @@ target("shaders")
                             {includedirs = includedirs, outdir = effectout})
                 end, {files = modules,
                       dependfile = path.join(target:autogendir(), effectname .. "." .. name .. ".slang.d")})
+            end
+        end
+
+        -- Materials "res/shader/material/*.slang", one file per material holding both stages.
+        local materialdir = path.join(os.projectdir(), "res", "shader", "material")
+        local materialshared = path.join(materialdir, "material.slang")
+        local materialout = path.join(outputdir, "material")
+        local materialvaryings = {"v_worldPos", "v_worldNormal"}
+        os.mkdir(materialout)
+
+        for _, sourcefile in ipairs(os.files(path.join(materialdir, "*.slang"))) do
+            if sourcefile ~= materialshared then
+                local name = path.basename(sourcefile)
+                depend.on_changed(function ()
+                    cprint("${color.build.object}[slang]${clear} material/%s", path.filename(sourcefile))
+                    local opts = {outdir = materialout, varyings = materialvaryings}
+                    compile(sourcefile, "vertMain", "vertex", "vert", "out", opts)
+                    compile(sourcefile, "fragMain", "fragment", "frag", "in", opts)
+                end, {files = {sourcefile, materialshared},
+                      dependfile = path.join(target:autogendir(), "material." .. name .. ".slang.d")})
             end
         end
     end)

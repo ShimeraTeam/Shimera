@@ -24,7 +24,10 @@
 using shimera::Material;
 
 void Material::applySceneUniforms(const Camera& camera) const {
-    m_shader->setUniform("u_model", m_transform.toMatrix());
+    const Mat4 model = m_transform.toMatrix();
+    m_shader->setUniform("u_model", model);
+    // Once per draw here rather than once per vertex, Slang has no inverse() anyway.
+    m_shader->setUniform("u_normalMatrix", model.inverse().transposed());
     m_shader->setUniform("u_view", camera.view);
     m_shader->setUniform("u_projection", camera.projection);
     m_shader->setUniform("u_cameraPos", camera.position);

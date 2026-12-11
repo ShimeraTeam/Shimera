@@ -15,20 +15,18 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-#version 330 core
-layout(location = 0) in vec3 aPos;
-layout(location = 2) in vec3 aNormal; // location to be changed in the future
+#include "material.slang"
 
-uniform mat4 u_model;
-uniform mat4 u_view;
-uniform mat4 u_projection;
+uniform float3 u_color;
+uniform float u_power;
+uniform float u_reflectance;
+uniform float u_intensity;
 
-out vec3 vWorldPos;
-out vec3 vNormal;
-
-void main() {
-    vec4 world = u_model * vec4(aPos, 1.0);
-    vWorldPos = world.xyz;
-    vNormal = mat3(transpose(inverse(u_model))) * aNormal;
-    gl_Position = u_projection * u_view * world;
+[shader("fragment")]
+float4 fragMain(MaterialVaryings input) : SV_Target {
+    const float3 N = normalize(input.worldNormal);
+    const float3 V = normalize(u_cameraPos - input.worldPos);
+    float fresnel = u_reflectance + (1.0 - u_reflectance) * pow(1.0 - max(dot(N, V), 0.0), u_power);
+    fresnel *= u_intensity;
+    return float4(u_color * fresnel, fresnel);
 }
