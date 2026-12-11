@@ -25,8 +25,11 @@
 #include <SFML/Window/Keyboard.hpp>
 #include <SFML/Window/VideoMode.hpp>
 
+#include <cmath>
 #include <exception>
 #include <iostream>
+#include <numbers>
+#include <vector>
 
 namespace {
 
@@ -38,9 +41,64 @@ constexpr const char* kBackgroundPath = "res/imgs/pattern_checkerboard_gray.png"
 constexpr float kBackgroundScale = 0.75f;
 
 constexpr float kSquareSize = 240.0f;
-constexpr float kCircleRadius = 115.0f;
 
-constexpr unsigned int kCirclePoints = 96;
+const sf::Vector2f kSphereCenter{670.0f, 275.0f};
+constexpr float kSphereRadius = 115.0f;
+const shimera::Vec3<float> kSphereColor{1.0f, 1.0f, 0.0f};
+constexpr int kSphereSlices = 96;
+constexpr int kSphereStacks = 48;
+
+struct Geometry {
+    std::vector<float> positions;
+    std::vector<float> normals;
+    std::vector<unsigned int> indices;
+};
+
+Geometry createUnitSphere(const int slices, const int stacks) {
+    constexpr float pi = std::numbers::pi_v<float>;
+
+    Geometry geometry;
+    for (int stack = 0; stack <= stacks; ++stack) {
+        const float phi = pi * static_cast<float>(stack) / static_cast<float>(stacks); // 0 at the top pole
+        for (int slice = 0; slice <= slices; ++slice) {
+            const float theta = 2.0f * pi * static_cast<float>(slice) / static_cast<float>(slices);
+            const float x = std::sin(phi) * std::cos(theta);
+            const float y = std::cos(phi);
+            const float z = std::sin(phi) * std::sin(theta);
+            geometry.positions.insert(geometry.positions.end(), {x, y, z});
+            geometry.normals.insert(geometry.normals.end(), {x, y, z});
+        }
+    }
+
+    const auto row = static_cast<unsigned int>(slices + 1);
+    for (int stack = 0; stack < stacks; ++stack) {
+        for (int slice = 0; slice < slices; ++slice) {
+            const unsigned int a = static_cast<unsigned int>(stack) * row + static_cast<unsigned int>(slice);
+            const unsigned int b = a + row;
+            geometry.indices.insert(geometry.indices.end(), {a, a + 1, b, a + 1, b + 1, b});
+        }
+    }
+    return geometry;
+}
+
+/* An orthographic camera in pixels (y up, origin bottom-left), so the sphere keeps the scale
+ * of the 2D scene around it. */
+shimera::Camera pixelCamera(const float width, const float height, const shimera::Vec3<float>& center) {
+    constexpr float halfDepth = 1000.0f; // z range is [-halfDepth, halfDepth]
+
+    shimera::Mat4 projection{};
+    projection.m[0] = 2.0f / width;
+    projection.m[5] = 2.0f / height;
+    projection.m[10] = -1.0f / halfDepth;
+    projection.m[12] = -1.0f;
+    projection.m[13] = -1.0f;
+    projection.m[15] = 1.0f;
+
+    /* Every pixel of an orthographic view looks straight down -z. An eye far out on +z gives
+     * the Fresnel term that same direction everywhere. */
+    const shimera::Vec3<float> eye{center.x, center.y, 1.0e5f};
+    return shimera::Camera::fromMatrices(shimera::Mat4::identity(), projection, eye);
+}
 
 }
 
@@ -48,8 +106,7 @@ SfmlMain::SfmlMain(const char* title, const unsigned int width, const unsigned i
     : m_window(sf::VideoMode({width, height}), title, sf::Style::Default),
       m_background(kBackgroundPath),
       m_backgroundSprite(m_background),
-      m_square({kSquareSize, kSquareSize}),
-      m_circle(kCircleRadius) {
+      m_square({kSquareSize, kSquareSize}) {
     m_window.setVerticalSyncEnabled(true);
 
     m_background.setRepeated(true);
@@ -57,10 +114,6 @@ SfmlMain::SfmlMain(const char* title, const unsigned int width, const unsigned i
 
     m_square.setPosition({140.0f, 155.0f});
     m_square.setFillColor(sf::Color::Green);
-
-    m_circle.setPointCount(kCirclePoints);
-    m_circle.setPosition({555.0f, 160.0f});
-    m_circle.setFillColor(sf::Color::Yellow);
 }
 
 void SfmlMain::initShimera() {
@@ -76,6 +129,12 @@ void SfmlMain::initShimera() {
     m_pipeline->add<shimera::Vignette>(1.0f, 0.45f, 0.35f)
         .add<shimera::Distortion>()
         .add<shimera::Bloom>(0.7f, 0.2f, 1.0f, 10.0f, 30);
+
+    const Geometry sphere = createUnitSphere(kSphereSlices, kSphereStacks);
+    m_sphere.emplace(sphere.positions, sphere.normals, sphere.indices);
+
+    m_fresnel.emplace(kSphereColor);
+    m_fresnel->getTransform().scale = shimera::Vec3<float>(kSphereRadius);
 }
 
 void SfmlMain::run() {
@@ -113,7 +172,8 @@ void SfmlMain::draw() {
         scene.clear(sf::Color::Black);
         drawBackground(scene);
         scene.draw(m_square);
-        scene.draw(m_circle);
+        // Raw GL between SFML draws: SFML draws immediately, so there is nothing to flush first.
+        drawSphere(scene.getSize());
     m_target->end();
 
     m_pipeline->get<shimera::Distortion>().withTime(m_clock.getElapsedTime().asSeconds());
@@ -128,6 +188,16 @@ void SfmlMain::drawBackground(sf::RenderTarget& target) {
 
     m_backgroundSprite.setTextureRect(sf::IntRect({0, 0}, sf::Vector2i(size)));
     target.draw(m_backgroundSprite);
+}
+
+void SfmlMain::drawSphere(const sf::Vector2u size) {
+    const auto width = static_cast<float>(size.x);
+    const auto height = static_cast<float>(size.y);
+
+    // SFML's y grows downwards, GL's upwards.
+    const shimera::Vec3<float> center{kSphereCenter.x, height - kSphereCenter.y, 0.0f};
+    m_fresnel->getTransform().position = center;
+    m_fresnel->render(*m_sphere, pixelCamera(width, height, center));
 }
 
 int main() {

@@ -23,7 +23,9 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <numeric>
 #include <stdexcept>
+#include <vector>
 
 namespace {
 
@@ -57,6 +59,15 @@ const Color kBallColor{41, 181, 242, 255};
 const Color kPropEdges{255, 236, 214, 255};
 constexpr float kPropSink = 0.5f; // into the planet, so its flat triangles never leave them floating
 
+const Vector3 kPlanetBall{6.0f, 5.0f, 0.0f};
+constexpr float kPlanetBallRadius = 5.0f;
+const Vector3 kFlatBall{8.0f, 4.0f, -25.0f};
+constexpr float kFlatBallRadius = 4.0f;
+
+constexpr float kRimShell = 1.04f; // shell radius over ball radius, clear of depth fighting
+constexpr int kRimRings = 32;
+constexpr int kRimSlices = 32;
+
 void printHelp() {
     std::cout <<
         "Shimera - Raylib atmosphere example\n"
@@ -77,6 +88,25 @@ void printHelp() {
 
 shimera::Vec3<float> toShimera(const Vector3 v) {
     return {v.x, v.y, v.z};
+}
+
+shimera::Vec3<float> toShimera(const Color c) {
+    return {static_cast<float>(c.r) / 255.0f, static_cast<float>(c.g) / 255.0f, static_cast<float>(c.b) / 255.0f};
+}
+
+// The local vertical the planet's props stand on.
+Vector3 propsUp() {
+    return Vector3Normalize(Vector3{0.0f, 0.45f, 1.0f});
+}
+
+Vector3 propsAxis() {
+    return Vector3Normalize(Vector3CrossProduct(Vector3{0, 1, 0}, propsUp()));
+}
+
+// drawPlanet()'s rlgl frame, for what raylib does not draw: out to the ground, then +y turned up.
+Vector3 propToWorld(const Vector3 local) {
+    const Vector3 grounded{local.x, local.y + kPlanetRadius - kPropSink, local.z};
+    return Vector3RotateByAxisAngle(grounded, propsAxis(), std::acos(propsUp().y));
 }
 
 } // namespace
@@ -111,10 +141,30 @@ void RaylibMain::InitShimera() {
     applyMode();
     setFreeCam(m_freeCam);
 
+    // raylib builds the sphere, Shimera only needs its arrays.
+    const Mesh sphere = GenMeshSphere(1.0f, kRimRings, kRimSlices);
+    const auto vertexCount = static_cast<size_t>(sphere.vertexCount);
+    const std::vector<float> positions(sphere.vertices, sphere.vertices + vertexCount * 3);
+    const std::vector<float> normals(sphere.normals, sphere.normals + vertexCount * 3);
+    std::vector<unsigned int> indices;
+    if (sphere.indices != nullptr) {
+        indices.assign(sphere.indices, sphere.indices + static_cast<size_t>(sphere.triangleCount) * 3);
+    } else {
+        // GenMeshSphere unrolls its triangles, every three vertices are one.
+        indices.resize(vertexCount);
+        std::iota(indices.begin(), indices.end(), 0u);
+    }
+    UnloadMesh(sphere);
+
+    m_rim.emplace(positions, normals, indices);
+    m_fresnel.emplace(toShimera(kPropEdges));
+
     printHelp();
 }
 
 RaylibMain::~RaylibMain() {
+    m_fresnel.reset();
+    m_rim.reset();
     m_fx.reset();
     m_scene.reset();
     m_context.reset();
@@ -304,14 +354,14 @@ void RaylibMain::drawPlanet() const {
 
     // Rotate +y onto the local vertical, then move out to the ground (sunk a little so the
     // flat triangles of the planet mesh never leave the props floating).
-    const Vector3 up = Vector3Normalize(Vector3{0.0f, 0.45f, 1.0f});
-    const Vector3 axis = Vector3Normalize(Vector3CrossProduct(Vector3{0, 1, 0}, up));
+    const Vector3 up = propsUp();
+    const Vector3 axis = propsAxis();
     rlPushMatrix();
         rlRotatef(std::acos(up.y) * RAD2DEG, axis.x, axis.y, axis.z);
         rlTranslatef(0.0f, kPlanetRadius - kPropSink, 0.0f);
         DrawCubeV(Vector3{-6.0f, 8.0f, 0.0f}, Vector3{4.0f, 16.0f, 4.0f}, kPillarColor);
         DrawCubeWiresV(Vector3{-6.0f, 8.0f, 0.0f}, Vector3{4.0f, 16.0f, 4.0f}, kPropEdges);
-        DrawSphereEx(Vector3{6.0f, 5.0f, 0.0f}, 5.0f, 24, 24, kBallColor);
+        DrawSphereEx(kPlanetBall, kPlanetBallRadius, 24, 24, kBallColor);
     rlPopMatrix();
 }
 
@@ -320,7 +370,19 @@ void RaylibMain::drawFlatWorld() const {
     DrawPlane(Vector3{0, 0, 0}, Vector2{kSkyGroundSize, kSkyGroundSize}, kGroundColor);
     DrawCubeV(Vector3{-8.0f, 6.0f, -10.0f}, Vector3{3.0f, 12.0f, 3.0f}, kPillarColor);
     DrawCubeWiresV(Vector3{-8.0f, 6.0f, -10.0f}, Vector3{3.0f, 12.0f, 3.0f}, kPropEdges);
-    DrawSphereEx(Vector3{8.0f, 4.0f, -25.0f}, 4.0f, 24, 24, kBallColor);
+    DrawSphereEx(kFlatBall, kFlatBallRadius, 24, 24, kBallColor);
+}
+
+// The Fresnel rim around either world's ball, raw GL in the middle of raylib's 3D mode.
+void RaylibMain::drawBallRim(const shimera::Camera& camera) {
+    // raylib batches its draws, flush them so the rim depth-tests against the world.
+    rlDrawRenderBatchActive();
+
+    shimera::Transform& transform = m_fresnel->getTransform();
+    const float radius = m_skyMode ? kFlatBallRadius : kPlanetBallRadius;
+    transform.position = toShimera(m_skyMode ? kFlatBall : propToWorld(kPlanetBall));
+    transform.scale = shimera::Vec3<float>(radius * kRimShell);
+    m_fresnel->render(*m_rim, camera);
 }
 
 void RaylibMain::draw() {
@@ -344,6 +406,7 @@ void RaylibMain::draw() {
             }
             // Matrices exactly as raylib set them up, read while the 3D mode is active.
             const shimera::Camera camera = shimera::RaylibTarget::cameraFromRaylib(toShimera(m_camera.position));
+            drawBallRim(camera);
         EndMode3D();
     m_scene->end();
 

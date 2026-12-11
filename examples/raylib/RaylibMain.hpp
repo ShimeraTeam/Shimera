@@ -49,6 +49,7 @@ private:
     void updateFreeCam(float dt);
     void updateGroundCamera(float dt);
     void updateSun(float dt);
+    void drawBallRim(const shimera::Camera& camera);
     void draw();
 
     Camera3D m_camera{};
@@ -69,4 +70,7 @@ private:
     std::optional<shimera::Context> m_context;
     std::optional<shimera::RaylibTarget> m_scene;
     std::optional<shimera::EffectPipeline> m_fx;
+
+    std::optional<shimera::GLMesh> m_rim;
+    std::optional<shimera::Fresnel> m_fresnel;
 };
