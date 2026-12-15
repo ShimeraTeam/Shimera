@@ -44,7 +44,7 @@ inline std::string generatedShader(const std::string& fileName) {
 
 // Materials shade geometry rather than reprocess an image, so they live beside, not under.
 inline std::string materialShader(const std::string& fileName) {
-    return std::string(SHIMERA_RES_DIR) + "/shader/material/" + fileName;
+    return generatedShader("material/" + fileName);
 }
 
 }

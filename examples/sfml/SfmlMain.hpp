@@ -17,7 +17,6 @@
 
 #pragma once
 
-#include <SFML/Graphics/CircleShape.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
@@ -46,6 +45,7 @@ private:
     void draw();
 
     void drawBackground(sf::RenderTarget& target);
+    void drawSphere(sf::Vector2u size);
 
     sf::RenderWindow m_window;
 
@@ -53,11 +53,14 @@ private:
     std::optional<shimera::SfmlTarget> m_target;
     std::optional<shimera::EffectPipeline> m_pipeline;
 
+    // A 3D sphere in the 2D scene
+    std::optional<shimera::GLMesh> m_sphere;
+    std::optional<shimera::Fresnel> m_fresnel;
+
     sf::Texture m_background;
     sf::Sprite m_backgroundSprite;
 
     sf::RectangleShape m_square;
-    sf::CircleShape m_circle;
 
     sf::Clock m_clock;
 };

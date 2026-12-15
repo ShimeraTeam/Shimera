@@ -19,7 +19,9 @@
 
 #include "Context.hpp"
 #include "EffectPipeline.hpp"
+#include "GL/GLMesh.hpp"
 #include "hosts/SdlTarget.hpp"
+#include "materials/Fresnel.hpp"
 
 #include <SDL3/SDL.h>
 
@@ -46,7 +48,7 @@ private:
     void draw();
     void drawBackground() const;
     void drawRectangle(const SDL_FRect& rect) const;
-    void drawCircle(float centerX, float centerY, float radius, SDL_FColor color) const;
+    void drawSphere();
 
     SDL_Window* m_window = nullptr;
     SDL_Renderer* m_renderer = nullptr;
@@ -56,4 +58,8 @@ private:
     std::optional<shimera::Context> m_context;
     std::optional<shimera::SdlTarget> m_scene;
     std::optional<shimera::EffectPipeline> m_fx;
+
+    // A 3D sphere in the 2D scene (yes it is possible)
+    std::optional<shimera::GLMesh> m_sphere;
+    std::optional<shimera::Fresnel> m_fresnel;
 };
