@@ -15,7 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// The two scenes, the free camera, the shadow map pass and the on-screen help of the example.
+// The two scenes, the free camera, the shadow map pass, the Fresnel statue and the on-screen help of
+// the example.
 
 #include "RaylibMain.hpp"
 
@@ -25,8 +26,10 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <numeric>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -47,6 +50,11 @@ const Color kSand{194, 170, 128, 255};
 const Color kStone{168, 160, 148, 255};
 const Color kStoneDark{120, 112, 104, 255};
 const Color kStatue{205, 120, 70, 255};
+
+const Vector3 kStatueCenter{0.0f, 4.6f, 0.0f};
+constexpr float kStatueRadius = 1.6f;
+constexpr int kStatueRings = 32;
+constexpr int kStatueSlices = 32;
 
 const Color kRoomSky{235, 235, 235, 255};
 const Color kRoomWall{38, 38, 38, 255};
@@ -106,6 +114,11 @@ shimera::Vec3<float> toShimera(const Vector3 v) {
     return {v.x, v.y, v.z};
 }
 
+// A raylib color as a Shimera RGB in [0, 1].
+shimera::Vec3<float> toShimera(const Color c) {
+    return {static_cast<float>(c.r) / 255.0f, static_cast<float>(c.g) / 255.0f, static_cast<float>(c.b) / 255.0f};
+}
+
 } // namespace
 
 // Esc frees the mouse instead of quitting, the window's close button quits.
@@ -136,6 +149,27 @@ void RaylibMain::InitShimera() {
     m_fx->add<shimera::GodRays>();
     m_fx->get<shimera::GodRays>().withSceneLinear(false);
     applyScene(SceneId::Temple);
+
+    // raylib builds the sphere, Shimera only needs its arrays.
+    const Mesh sphere = GenMeshSphere(1.0f, kStatueRings, kStatueSlices);
+    const auto vertexCount = static_cast<size_t>(sphere.vertexCount);
+    const std::vector<float> positions(sphere.vertices, sphere.vertices + vertexCount * 3);
+    const std::vector<float> normals(sphere.normals, sphere.normals + vertexCount * 3);
+    std::vector<unsigned int> indices;
+    if (sphere.indices != nullptr) {
+        indices.assign(sphere.indices, sphere.indices + static_cast<size_t>(sphere.triangleCount) * 3);
+    } else {
+        // GenMeshSphere unrolls its triangles, every three vertices are one.
+        indices.resize(vertexCount);
+        std::iota(indices.begin(), indices.end(), 0u);
+    }
+    UnloadMesh(sphere);
+
+    m_statueMesh.emplace(positions, normals, indices);
+    m_statue.emplace(toShimera(kStatue));
+    m_statue->setBlend(shimera::Material::Blend::None); // a solid statue, dark with a bright rim
+    m_statue->getTransform().position = toShimera(kStatueCenter);
+    m_statue->getTransform().scale = shimera::Vec3<float>(kStatueRadius);
 
     printHelp();
 }
@@ -175,6 +209,8 @@ void RaylibMain::applyScene(const SceneId id) {
 
 // Destroys the GL objects in reverse order, while the window's GL context still exists.
 RaylibMain::~RaylibMain() {
+    m_statue.reset();
+    m_statueMesh.reset();
     m_fx.reset();
     m_shadow.reset();
     m_scene.reset();
@@ -308,7 +344,6 @@ void RaylibMain::drawTemple() {
     }
 
     DrawCubeV(Vector3{0.0f, 2.0f, 0.0f}, Vector3{3.0f, 2.0f, 3.0f}, kStoneDark);
-    DrawSphereEx(Vector3{0.0f, 4.6f, 0.0f}, 1.6f, 24, 24, kStatue);
 }
 
 // 12 wide, 16 deep, 6 high. The north wall (-Z) has a 6 by 3 window split by 5 bars.
@@ -354,6 +389,9 @@ shimera::Camera RaylibMain::drawShadowMap() {
         ClearBackground(WHITE);
         BeginMode3D(light);
             drawWorld();
+            // On screen the statue is the Fresnel sphere, here raylib draws it so it casts its shadow.
+            if (m_sceneId == SceneId::Temple)
+                DrawSphereEx(kStatueCenter, kStatueRadius, kStatueRings, kStatueSlices, kStatue);
             const shimera::Camera camera = shimera::RaylibTarget::cameraFromRaylib(toShimera(light.position));
         EndMode3D();
     m_shadow->end();
@@ -372,9 +410,18 @@ shimera::Camera RaylibMain::drawScene() {
         BeginMode3D(m_camera);
             drawWorld();
             const shimera::Camera camera = shimera::RaylibTarget::cameraFromRaylib(toShimera(m_camera.position));
+            if (m_sceneId == SceneId::Temple)
+                drawStatue(camera);
         EndMode3D();
     m_scene->end();
     return camera;
+}
+
+// The statue, a Fresnel sphere drawn with raw GL in the middle of raylib's 3D mode.
+void RaylibMain::drawStatue(const shimera::Camera& camera) {
+    // raylib batches its draws, flush them so the statue depth-tests against the temple.
+    rlDrawRenderBatchActive();
+    m_statue->render(*m_statueMesh, camera);
 }
 
 // Render textures are stored upside down for raylib, hence the negative height when the

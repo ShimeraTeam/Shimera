@@ -72,6 +72,8 @@ private:
     [[nodiscard]] shimera::Camera drawShadowMap();
     // Draws the scene from the camera, returns that camera as raylib set it up.
     [[nodiscard]] shimera::Camera drawScene();
+    // Draws the temple's statue, a Fresnel sphere, with the scene's camera.
+    void drawStatue(const shimera::Camera& camera);
     // Renders the effect, or the plain scene when it is off, then the on-screen text.
     void draw();
 
@@ -95,4 +97,7 @@ private:
     std::optional<shimera::RaylibTarget> m_scene;
     std::optional<shimera::RaylibTarget> m_shadow;
     std::optional<shimera::EffectPipeline> m_fx;
+
+    std::optional<shimera::GLMesh> m_statueMesh;
+    std::optional<shimera::Fresnel> m_statue;
 };
