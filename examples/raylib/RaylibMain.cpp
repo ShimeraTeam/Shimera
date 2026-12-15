@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+// The two scenes, the free camera, the shadow map pass and the on-screen help of the example.
+
 #include "RaylibMain.hpp"
 
 #include <raymath.h>
@@ -24,63 +26,89 @@
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 
 namespace {
 
 constexpr int kWindowWidth = 1280;
 constexpr int kWindowHeight = 720;
 
-constexpr float kPlanetRadius = 500.0f;
-constexpr float kAtmosphereHeight = 52.0f;
-constexpr float kHeightScale = 3.0f;
-const Color kGroundColor{46, 120, 58, 255};
+constexpr int kShadowSize = 2048;
 
-constexpr float kSunIntensity = 2.0f;
+constexpr float kMouseSensitivity = 0.12f;
+constexpr float kMoveSpeed = 12.0f;
+constexpr float kSunSpeed = 30.0f;
+constexpr float kSunAnimationSpeed = 12.0f;
+constexpr float kDensityStep = 1.25f;
 
-constexpr double kSkyUnitsPerKm = 1000.0;
-constexpr float kSkyHazeScale = 20.0f;
-constexpr float kSkyGroundSize = 16000.0f;
+const Color kSkyTop{70, 110, 170, 255};
+const Color kSkyHorizon{215, 190, 155, 255};
+const Color kSand{194, 170, 128, 255};
+const Color kStone{168, 160, 148, 255};
+const Color kStoneDark{120, 112, 104, 255};
+const Color kStatue{205, 120, 70, 255};
 
-constexpr float kMouseSensitivity = 0.12f; // degrees per pixel
-constexpr float kMinHeight = 0.5f; // the ground movement stays this far above the ground
+const Color kRoomSky{235, 235, 235, 255};
+const Color kRoomWall{38, 38, 38, 255};
+const Color kRoomFloor{28, 28, 28, 255};
+const Color kRoomBar{15, 15, 15, 255};
+const Color kRoomBlock{80, 80, 80, 255};
 
-constexpr float kFreeSpeedPlanet = 150.0f; // units per second when entering each world
-constexpr float kFreeSpeedSky = 20.0f;
-constexpr float kFreeSpeedMin = 0.5f;
-constexpr float kFreeSpeedMax = 5000.0f;
-constexpr float kFreeSpeedStep = 1.2f; // per mouse wheel notch
-constexpr float kRollSpeed = 60.0f; // degrees per second
+const char* kDebugNames[] = {"off", "shadow map", "in-scatter", "transmittance", "light space"};
 
-// The two props, in both worlds.
-const Color kPillarColor{214, 79, 56, 255};
-const Color kBallColor{41, 181, 242, 255};
-const Color kPropEdges{255, 236, 214, 255};
-constexpr float kPropSink = 0.5f; // into the planet, so its flat triangles never leave them floating
+struct KeyHelp {
+    const char* keys;
+    const char* action;
+};
+constexpr KeyHelp kKeys[] = {
+    {"Mouse", "look around"},
+    {"Z/Q/S/D, A/E", "move, down / up (Shift = faster); W/A/S/D, Q/E on QWERTY"},
+    {"M", "switch scene: temple / barred room"},
+    {"I/K, J/L", "sun elevation, sun azimuth"},
+    {"T", "animate the sun"},
+    {"+/-", "density of the medium"},
+    {"G", "toggle the god rays"},
+    {"1..5", "debug: off, shadow map, in-scatter, transmittance, light space (top row or keypad)"},
+    {"H", "hide / show this help"},
+    {"Esc", "free the mouse, click in the window to capture it again"},
+};
 
+// Prints the key list to the console.
 void printHelp() {
-    std::cout <<
-        "Shimera - Raylib atmosphere example\n"
-        "  F                    switch free camera / ground movement\n"
-        "  Free camera:\n"
-        "    Mouse              look around\n"
-        "    W/A/S/D, Q/E       move, down / up (Shift = faster, Ctrl = slower)\n"
-        "    Z/C                roll left / right\n"
-        "    Mouse wheel        speed\n"
-        "  Ground movement:\n"
-        "    Right mouse + move look around\n"
-        "    W/A/S/D, Q/E       move (speed follows the height), Shift = faster\n"
-        "  Both:\n"
-        "  I/K, J/L             sun elevation / azimuth      T  toggle sun motion\n"
-        "  M                    switch planet / flat ground (sky mode)\n"
-        "  Esc                  quit\n";
+    std::cout << "Shimera - Raylib god rays example\n";
+    for (const KeyHelp& key : kKeys)
+        std::cout << "  " << key.keys << std::string(19 - std::string(key.keys).size(), ' ') << key.action << "\n";
 }
 
+// Draws the key list on a dark panel, readable over the bright sky as over the dark room.
+void drawHelp(const int x, const int y) {
+    constexpr int kFont = 18;
+    constexpr int kLine = 21;
+    constexpr int kGap = 16;
+    const int count = static_cast<int>(sizeof(kKeys) / sizeof(kKeys[0]));
+    int keyWidth = 0;
+    int actionWidth = 0;
+    for (const KeyHelp& key : kKeys) {
+        keyWidth = std::max(keyWidth, MeasureText(key.keys, kFont));
+        actionWidth = std::max(actionWidth, MeasureText(key.action, kFont));
+    }
+    const int actionColumn = keyWidth + kGap;
+    const int width = actionColumn + actionWidth;
+    DrawRectangle(x - 6, y - 4, width + 12, count * kLine + 6, Fade(BLACK, 0.55f));
+    for (int i = 0; i < count; ++i) {
+        DrawText(kKeys[i].keys, x, y + i * kLine, kFont, YELLOW);
+        DrawText(kKeys[i].action, x + actionColumn, y + i * kLine, kFont, RAYWHITE);
+    }
+}
+
+// A raylib vector as a Shimera vector.
 shimera::Vec3<float> toShimera(const Vector3 v) {
     return {v.x, v.y, v.z};
 }
 
 } // namespace
 
+// Esc frees the mouse instead of quitting, the window's close button quits.
 RaylibMain::RaylibMain(const char* title, const int width, const int height) {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(width, height, title);
@@ -88,80 +116,76 @@ RaylibMain::RaylibMain(const char* title, const int width, const int height) {
         throw std::runtime_error("InitWindow failed");
 
     SetTargetFPS(60);
+    SetExitKey(KEY_NULL);
+    DisableCursor();
 
+    m_camera.up = Vector3{0.0f, 1.0f, 0.0f};
     m_camera.fovy = 60.0f;
     m_camera.projection = CAMERA_PERSPECTIVE;
 }
 
+// Both targets need samplable depth: the scene's stops the rays, the sun's is the shadow map.
 void RaylibMain::InitShimera() {
     m_context.emplace(shimera::Context::create());
     std::cout << m_context->getRendererInfo() << std::endl;
 
-    // The atmosphere reads the scene depth, hence the samplable depth texture.
     m_scene.emplace(GetScreenWidth(), GetScreenHeight(), true);
-    m_fx.emplace(GetScreenWidth(), GetScreenHeight(), /*hdr=*/true);
-    m_fx->add<shimera::AtmosphericScattering>();
+    m_shadow.emplace(kShadowSize, kShadowSize, true);
 
-    auto& sky = m_fx->get<shimera::AtmosphericScattering>();
-    shimera::AtmosphereProfile profile = shimera::AtmospherePresets::earth();
-    profile.densityScale = 3.0f;
-    sky.withProfile(profile)
-       .withSunIlluminance({kSunIntensity, kSunIntensity, kSunIntensity})
-       .withSceneLinear(false); // raylib draws plain 8-bit colours
-    applyMode();
-    setFreeCam(m_freeCam);
+    m_fx.emplace(GetScreenWidth(), GetScreenHeight(), true);
+    m_fx->add<shimera::GodRays>();
+    m_fx->get<shimera::GodRays>().withSceneLinear(false);
+    applyScene(SceneId::Temple);
 
     printHelp();
 }
 
+// The room camera starts by the back wall, looking along the shafts towards the window.
+void RaylibMain::applyScene(const SceneId id) {
+    m_sceneId = id;
+    auto& rays = m_fx->get<shimera::GodRays>();
+    if (id == SceneId::Temple) {
+        m_camera.position = Vector3{0.0f, 4.0f, 34.0f};
+        m_camera.target = Vector3{0.0f, 7.0f, 0.0f};
+        m_sunElevation = 28.0f;
+        m_sunAzimuth = 15.0f;
+        m_shadowCenter = Vector3{0.0f, 6.0f, 0.0f};
+        m_shadowFrame = 90.0f;
+        m_lightDistance = 120.0f;
+        rays.withDensity(0.02f)
+            .withLightColor({1.0f, 0.92f, 0.8f})
+            .withIntensity(1.5f)
+            .withMaxDistance(150.0f);
+    } else {
+        m_camera.position = Vector3{1.0f, 2.4f, 7.2f};
+        m_camera.target = Vector3{0.0f, 1.6f, -8.0f};
+        m_sunElevation = 22.0f;
+        m_sunAzimuth = 10.0f;
+        m_shadowCenter = Vector3{0.0f, 3.0f, 0.0f};
+        m_shadowFrame = 30.0f;
+        m_lightDistance = 40.0f;
+        rays.withDensity(0.1f)
+            .withLightColor({1.0f, 1.0f, 1.0f})
+            .withIntensity(2.0f)
+            .withMaxDistance(40.0f);
+    }
+    rays.withAmbient({0.0f, 0.0f, 0.0f});
+    m_forward = Vector3Normalize(Vector3Subtract(m_camera.target, m_camera.position));
+}
+
+// Destroys the GL objects in reverse order, while the window's GL context still exists.
 RaylibMain::~RaylibMain() {
     m_fx.reset();
+    m_shadow.reset();
     m_scene.reset();
     m_context.reset();
     if (IsWindowReady())
         CloseWindow();
 }
 
-// The planet and The flat ground mode switch
-void RaylibMain::applyMode() {
-    auto& sky = m_fx->get<shimera::AtmosphericScattering>();
-    if (m_skyMode) {
-        sky.withSkyMode(0.0, kSkyUnitsPerKm).withAerialDistanceScale(kSkyHazeScale);
-        sky.profile().heightScale = 1.0f;
-        m_camera.position = Vector3{0.0f, 2.0f, 30.0f};
-        m_camera.target = Vector3{0.0f, 5.0f, -100.0f};
-    } else {
-        sky.withPlanet({0.0, 0.0, 0.0}, kPlanetRadius, kAtmosphereHeight).withAerialDistanceScale(1.0f);
-        sky.profile().heightScale = kHeightScale;
-        m_camera.position = Vector3{0.0f, 1.2f * kPlanetRadius, 2.6f * kPlanetRadius};
-        m_camera.target = Vector3{0.0f, 0.0f, 0.0f};
-    }
-    m_camera.up = Vector3{0.0f, 1.0f, 0.0f};
-    m_freeSpeed = m_skyMode ? kFreeSpeedSky : kFreeSpeedPlanet;
-    syncFreeCam();
-}
-
-// The free camera captures the cursor, the ground movement gives it back.
-void RaylibMain::setFreeCam(const bool enabled) {
-    m_freeCam = enabled;
-    if (enabled) {
-        syncFreeCam();
-        DisableCursor();
-        m_skipMouse = true;
-    } else {
-        EnableCursor();
-    }
-}
-
-// Takes the orientation from the camera, so switching never makes the view jump.
-void RaylibMain::syncFreeCam() {
-    m_freeForward = Vector3Normalize(Vector3Subtract(m_camera.target, m_camera.position));
-    const Vector3 right = Vector3Normalize(Vector3CrossProduct(m_freeForward, m_camera.up));
-    m_freeUp = Vector3CrossProduct(right, m_freeForward);
-}
-
+// Resizes the scene target and the pipeline with the window.
 void RaylibMain::run() {
-    while (m_running && !WindowShouldClose()) {
+    while (!WindowShouldClose()) {
         if (IsWindowResized()) {
             m_scene->resize(GetScreenWidth(), GetScreenHeight());
             m_fx->resize(GetScreenWidth(), GetScreenHeight());
@@ -171,195 +195,221 @@ void RaylibMain::run() {
     }
 }
 
+// One frame of input.
 void RaylibMain::update(const float dt) {
-    if (IsKeyPressed(KEY_ESCAPE))
-        m_running = false;
-    if (IsKeyPressed(KEY_M)) {
-        m_skyMode = !m_skyMode;
-        applyMode();
-    }
-    if (IsKeyPressed(KEY_F))
-        setFreeCam(!m_freeCam);
-
-    if (m_freeCam)
-        updateFreeCam(dt);
-    else
-        updateGroundCamera(dt);
+    updateFreeCam(dt);
     updateSun(dt);
+    handleEffectKeys();
 }
 
-// The sun by angles, if not using position. Automatic motion is a sunset on a loop.
+// Held keys go by position, I/J/K/L sit at the same place on AZERTY.
 void RaylibMain::updateSun(const float dt) {
-    if (IsKeyPressed(KEY_T))
-        m_sunMoves = !m_sunMoves;
-
-    const float rate = dt * 20.0f;
-    if (IsKeyDown(KEY_I)) m_sunElevation += rate;
-    if (IsKeyDown(KEY_K)) m_sunElevation -= rate;
-    if (IsKeyDown(KEY_J)) m_sunAzimuth -= rate;
-    if (IsKeyDown(KEY_L)) m_sunAzimuth += rate;
-    if (m_sunMoves) {
-        m_sunElevation -= dt * 2.0f;
-        if (m_sunElevation < -12.0f)
-            m_sunElevation = 60.0f;
-    }
-    m_sunElevation = std::clamp(m_sunElevation, -90.0f, 90.0f);
+    if (m_animateSun)
+        m_sunAzimuth += kSunAnimationSpeed * dt;
+    if (IsKeyDown(KEY_I)) m_sunElevation += kSunSpeed * dt;
+    if (IsKeyDown(KEY_K)) m_sunElevation -= kSunSpeed * dt;
+    if (IsKeyDown(KEY_L)) m_sunAzimuth += kSunSpeed * dt;
+    if (IsKeyDown(KEY_J)) m_sunAzimuth -= kSunSpeed * dt;
+    m_sunElevation = std::clamp(m_sunElevation, 2.0f, 89.0f);
     m_sunAzimuth = std::fmod(m_sunAzimuth + 360.0f, 360.0f);
 }
 
-/* Full freedom, every rotation is around the camera's own axes and nothing stops it, so it
- * can roll, loop, and go through the ground. */
-void RaylibMain::updateFreeCam(const float dt) {
-    const Vector2 delta = m_skipMouse || !IsWindowFocused() ? Vector2{0.0f, 0.0f} : GetMouseDelta();
-    m_skipMouse = false;
+// One-shot commands by typed character, and the 1-5 top row by position too: on AZERTY it
+// types symbols without Shift.
+void RaylibMain::handleEffectKeys() {
+    auto& rays = m_fx->get<shimera::GodRays>();
 
-    m_freeForward = Vector3RotateByAxisAngle(m_freeForward, m_freeUp, -delta.x * kMouseSensitivity * DEG2RAD);
-    Vector3 right = Vector3CrossProduct(m_freeForward, m_freeUp);
-    const float pitch = -delta.y * kMouseSensitivity * DEG2RAD;
-    m_freeForward = Vector3RotateByAxisAngle(m_freeForward, right, pitch);
-    m_freeUp = Vector3RotateByAxisAngle(m_freeUp, right, pitch);
-
-    float roll = 0.0f;
-    if (IsKeyDown(KEY_C)) roll += kRollSpeed * dt * DEG2RAD;
-    if (IsKeyDown(KEY_Z)) roll -= kRollSpeed * dt * DEG2RAD;
-    m_freeUp = Vector3RotateByAxisAngle(m_freeUp, m_freeForward, roll);
-
-    // Rounding errors add up over the frames, keep the axes unit and perpendicular.
-    m_freeForward = Vector3Normalize(m_freeForward);
-    right = Vector3Normalize(Vector3CrossProduct(m_freeForward, m_freeUp));
-    m_freeUp = Vector3CrossProduct(right, m_freeForward);
-
-    m_freeSpeed = std::clamp(m_freeSpeed * std::pow(kFreeSpeedStep, GetMouseWheelMove()), kFreeSpeedMin, kFreeSpeedMax);
-    float speed = m_freeSpeed;
-    if (IsKeyDown(KEY_LEFT_SHIFT)) speed *= 4.0f;
-    if (IsKeyDown(KEY_LEFT_CONTROL)) speed *= 0.25f;
-
-    Vector3 move{0, 0, 0};
-    if (IsKeyDown(KEY_W)) move = Vector3Add(move, m_freeForward);
-    if (IsKeyDown(KEY_S)) move = Vector3Subtract(move, m_freeForward);
-    if (IsKeyDown(KEY_D)) move = Vector3Add(move, right);
-    if (IsKeyDown(KEY_A)) move = Vector3Subtract(move, right);
-    if (IsKeyDown(KEY_E)) move = Vector3Add(move, m_freeUp);
-    if (IsKeyDown(KEY_Q)) move = Vector3Subtract(move, m_freeUp);
-    m_camera.position = Vector3Add(m_camera.position, Vector3Scale(Vector3Normalize(move), speed * dt));
-
-    // A distant target keeps the view direction precise far from the origin.
-    m_camera.target = Vector3Add(m_camera.position, Vector3Scale(m_freeForward, 100.0f));
-    m_camera.up = m_freeUp;
-}
-
-/* Movement tied to the ground, right mouse to look, WASD to fly, Q/E down and up.
- * Speed scale the more close to the ground */
-void RaylibMain::updateGroundCamera(const float dt) {
-    if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-        const Vector2 delta = GetMouseDelta();
-        const Vector3 forward = Vector3Normalize(Vector3Subtract(m_camera.target, m_camera.position));
-        const Vector3 right = Vector3Normalize(Vector3CrossProduct(forward, m_camera.up));
-        Vector3 dir = Vector3RotateByAxisAngle(forward, m_camera.up, -delta.x * kMouseSensitivity * DEG2RAD);
-        dir = Vector3RotateByAxisAngle(dir, right, -delta.y * kMouseSensitivity * DEG2RAD);
-        m_camera.target = Vector3Add(m_camera.position, dir);
+    for (int ch = GetCharPressed(); ch != 0; ch = GetCharPressed()) {
+        switch (ch) {
+            case 'g': case 'G': m_godRays = !m_godRays; break;
+            case 'h': case 'H': m_showHelp = !m_showHelp; break;
+            case 't': case 'T': m_animateSun = !m_animateSun; break;
+            case 'm': case 'M':
+                applyScene(m_sceneId == SceneId::Temple ? SceneId::Room : SceneId::Temple);
+                break;
+            case '+': case '=': rays.withDensity(rays.getDensity() * kDensityStep); break;
+            case '-': rays.withDensity(rays.getDensity() / kDensityStep); break;
+            default:
+                if (ch >= '1' && ch <= '5')
+                    rays.withDebugMode(static_cast<shimera::GodRays::DebugMode>(ch - '1'));
+                break;
+        }
     }
 
-    const float height = m_skyMode ? m_camera.position.y : Vector3Length(m_camera.position) - kPlanetRadius;
-    float speed = m_skyMode ? std::max(height, 5.0f) * 2.0f : std::max(height, 0.5f) * 0.8f;
+    constexpr int kModeKeys[] = {KEY_ONE, KEY_TWO, KEY_THREE, KEY_FOUR, KEY_FIVE};
+    for (int mode = 0; mode < 5; ++mode) {
+        if (IsKeyPressed(kModeKeys[mode]))
+            rays.withDebugMode(static_cast<shimera::GodRays::DebugMode>(mode));
+    }
+}
+
+// Mouse to look with the horizon level, the pitch stops short of straight up or down.
+void RaylibMain::updateFreeCam(const float dt) {
+    if (m_mouseCaptured && IsKeyPressed(KEY_ESCAPE)) {
+        EnableCursor();
+        m_mouseCaptured = false;
+    } else if (!m_mouseCaptured && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        DisableCursor();
+        m_mouseCaptured = true;
+        m_skipMouse = true;
+    }
+
+    const bool look = m_mouseCaptured && !m_skipMouse && IsWindowFocused();
+    const Vector2 delta = look ? GetMouseDelta() : Vector2{0.0f, 0.0f};
+    m_skipMouse = false;
+
+    const Vector3 up{0.0f, 1.0f, 0.0f};
+    m_forward = Vector3RotateByAxisAngle(m_forward, up, -delta.x * kMouseSensitivity * DEG2RAD);
+    const Vector3 right = Vector3Normalize(Vector3CrossProduct(m_forward, up));
+    const Vector3 pitched = Vector3RotateByAxisAngle(m_forward, right, -delta.y * kMouseSensitivity * DEG2RAD);
+    if (std::fabs(pitched.y) < 0.98f)
+        m_forward = Vector3Normalize(pitched);
+
+    float speed = kMoveSpeed;
     if (IsKeyDown(KEY_LEFT_SHIFT))
         speed *= 4.0f;
 
-    const Vector3 forward = Vector3Normalize(Vector3Subtract(m_camera.target, m_camera.position));
-    const Vector3 right = Vector3Normalize(Vector3CrossProduct(forward, m_camera.up));
-    Vector3 move{0, 0, 0};
-    if (IsKeyDown(KEY_W)) move = Vector3Add(move, forward);
-    if (IsKeyDown(KEY_S)) move = Vector3Subtract(move, forward);
+    Vector3 move{0.0f, 0.0f, 0.0f};
+    if (IsKeyDown(KEY_W)) move = Vector3Add(move, m_forward);
+    if (IsKeyDown(KEY_S)) move = Vector3Subtract(move, m_forward);
     if (IsKeyDown(KEY_D)) move = Vector3Add(move, right);
     if (IsKeyDown(KEY_A)) move = Vector3Subtract(move, right);
-    if (IsKeyDown(KEY_E)) move = Vector3Add(move, m_camera.up);
-    if (IsKeyDown(KEY_Q)) move = Vector3Subtract(move, m_camera.up);
-    if (Vector3Length(move) > 0.0f) {
-        move = Vector3Scale(Vector3Normalize(move), speed * dt);
-        m_camera.position = Vector3Add(m_camera.position, move);
-        m_camera.target = Vector3Add(m_camera.target, move);
+    if (IsKeyDown(KEY_E)) move = Vector3Add(move, up);
+    if (IsKeyDown(KEY_Q)) move = Vector3Subtract(move, up);
+    m_camera.position = Vector3Add(m_camera.position, Vector3Scale(Vector3Normalize(move), speed * dt));
+    m_camera.target = Vector3Add(m_camera.position, m_forward);
+}
+
+// Compass convention: 0 north (-Z), 90 east (+X).
+Vector3 RaylibMain::toSun() const {
+    const float el = m_sunElevation * DEG2RAD;
+    const float az = m_sunAzimuth * DEG2RAD;
+    return Vector3{std::cos(el) * std::sin(az), std::sin(el), -std::cos(el) * std::cos(az)};
+}
+
+// Two rows of pillars, beams, and eight roof slabs 3 deep with 1.5 between them.
+void RaylibMain::drawTemple() {
+    DrawPlane(Vector3{0.0f, 0.0f, 0.0f}, Vector2{240.0f, 240.0f}, kSand);
+    DrawCubeV(Vector3{0.0f, 0.5f, 0.0f}, Vector3{22.0f, 1.0f, 40.0f}, kStoneDark);
+
+    for (const float x : {-8.0f, 8.0f}) {
+        for (int i = 0; i < 5; ++i) {
+            const float z = -16.0f + 8.0f * static_cast<float>(i);
+            DrawCubeV(Vector3{x, 7.0f, z}, Vector3{2.0f, 12.0f, 2.0f}, kStone);
+            DrawCubeWiresV(Vector3{x, 7.0f, z}, Vector3{2.0f, 12.0f, 2.0f}, kStoneDark);
+        }
+        DrawCubeV(Vector3{x, 13.5f, 0.0f}, Vector3{2.6f, 1.0f, 36.0f}, kStone);
     }
 
-    // Stay above the ground.
-    Vector3 lifted = m_camera.position;
-    if (m_skyMode)
-        lifted.y = std::max(lifted.y, kMinHeight);
-    else if (Vector3Length(lifted) < kPlanetRadius + kMinHeight)
-        lifted = Vector3Scale(Vector3Normalize(lifted), kPlanetRadius + kMinHeight);
-    m_camera.target = Vector3Add(m_camera.target, Vector3Subtract(lifted, m_camera.position));
-    m_camera.position = lifted;
-
-    // "Up" is away from the ground, so the horizon stays level wherever we are.
-    const Vector3 radial = m_skyMode ? Vector3{0, 1, 0} : Vector3Normalize(m_camera.position);
-    const Vector3 view = Vector3Normalize(Vector3Subtract(m_camera.target, m_camera.position));
-    Vector3 up = Vector3Subtract(radial, Vector3Scale(view, Vector3DotProduct(radial, view)));
-    if (Vector3Length(up) < 1e-3f)
-        up = Vector3CrossProduct(view, std::fabs(view.x) < 0.9f ? Vector3{1, 0, 0} : Vector3{0, 0, 1});
-    m_camera.up = Vector3Normalize(up);
-}
-
-// The planet with a pillar and a ball side by side.
-void RaylibMain::drawPlanet() const {
-    DrawSphereEx(Vector3{0, 0, 0}, kPlanetRadius, 96, 96, kGroundColor);
-
-    // Rotate +y onto the local vertical, then move out to the ground (sunk a little so the
-    // flat triangles of the planet mesh never leave the props floating).
-    const Vector3 up = Vector3Normalize(Vector3{0.0f, 0.45f, 1.0f});
-    const Vector3 axis = Vector3Normalize(Vector3CrossProduct(Vector3{0, 1, 0}, up));
-    rlPushMatrix();
-        rlRotatef(std::acos(up.y) * RAD2DEG, axis.x, axis.y, axis.z);
-        rlTranslatef(0.0f, kPlanetRadius - kPropSink, 0.0f);
-        DrawCubeV(Vector3{-6.0f, 8.0f, 0.0f}, Vector3{4.0f, 16.0f, 4.0f}, kPillarColor);
-        DrawCubeWiresV(Vector3{-6.0f, 8.0f, 0.0f}, Vector3{4.0f, 16.0f, 4.0f}, kPropEdges);
-        DrawSphereEx(Vector3{6.0f, 5.0f, 0.0f}, 5.0f, 24, 24, kBallColor);
-    rlPopMatrix();
-}
-
-// Sky mode's world, in metres. Flat ground, a pillar and a ball ahead of the starting camera.
-void RaylibMain::drawFlatWorld() const {
-    DrawPlane(Vector3{0, 0, 0}, Vector2{kSkyGroundSize, kSkyGroundSize}, kGroundColor);
-    DrawCubeV(Vector3{-8.0f, 6.0f, -10.0f}, Vector3{3.0f, 12.0f, 3.0f}, kPillarColor);
-    DrawCubeWiresV(Vector3{-8.0f, 6.0f, -10.0f}, Vector3{3.0f, 12.0f, 3.0f}, kPropEdges);
-    DrawSphereEx(Vector3{8.0f, 4.0f, -25.0f}, 4.0f, 24, 24, kBallColor);
-}
-
-void RaylibMain::draw() {
-    /* raylib's default clip planes (0.01 .. 1000) are too short for either world. Around the
-     * planet they follow the distance, so it stays whole and precise however far we fly. */
-    if (m_skyMode) {
-        rlSetClipPlanes(0.1, 12000.0);
-    } else {
-        const float distance = Vector3Length(m_camera.position);
-        rlSetClipPlanes(std::clamp((distance - kPlanetRadius) * 0.01f, 0.1f, 100.0f),
-                        std::max(distance + 2.0f * kPlanetRadius, 5000.0f));
+    for (int i = 0; i < 8; ++i) {
+        const float z = -15.75f + 4.5f * static_cast<float>(i);
+        DrawCubeV(Vector3{0.0f, 14.5f, z}, Vector3{20.0f, 1.0f, 3.0f}, kStone);
+        DrawCubeWiresV(Vector3{0.0f, 14.5f, z}, Vector3{20.0f, 1.0f, 3.0f}, kStoneDark);
     }
 
+    DrawCubeV(Vector3{0.0f, 2.0f, 0.0f}, Vector3{3.0f, 2.0f, 3.0f}, kStoneDark);
+    DrawSphereEx(Vector3{0.0f, 4.6f, 0.0f}, 1.6f, 24, 24, kStatue);
+}
+
+// 12 wide, 16 deep, 6 high. The north wall (-Z) has a 6 by 3 window split by 5 bars.
+void RaylibMain::drawRoom() {
+    constexpr float t = 0.4f;
+    DrawCubeV(Vector3{0.0f, -t / 2.0f, 0.0f}, Vector3{12.0f + 2.0f * t, t, 16.0f + 2.0f * t}, kRoomFloor);
+    DrawCubeV(Vector3{0.0f, 6.0f + t / 2.0f, 0.0f}, Vector3{12.0f + 2.0f * t, t, 16.0f + 2.0f * t}, kRoomWall);
+    DrawCubeV(Vector3{-6.0f - t / 2.0f, 3.0f, 0.0f}, Vector3{t, 6.0f, 16.0f}, kRoomWall);
+    DrawCubeV(Vector3{6.0f + t / 2.0f, 3.0f, 0.0f}, Vector3{t, 6.0f, 16.0f}, kRoomWall);
+    DrawCubeV(Vector3{0.0f, 3.0f, 8.0f + t / 2.0f}, Vector3{12.0f, 6.0f, t}, kRoomWall);
+
+    constexpr float z = -8.0f - t / 2.0f;
+    DrawCubeV(Vector3{-4.5f, 3.0f, z}, Vector3{3.0f, 6.0f, t}, kRoomWall);
+    DrawCubeV(Vector3{4.5f, 3.0f, z}, Vector3{3.0f, 6.0f, t}, kRoomWall);
+    DrawCubeV(Vector3{0.0f, 1.0f, z}, Vector3{6.0f, 2.0f, t}, kRoomWall);
+    DrawCubeV(Vector3{0.0f, 5.5f, z}, Vector3{6.0f, 1.0f, t}, kRoomWall);
+    for (int i = 0; i < 5; ++i)
+        DrawCubeV(Vector3{-2.0f + static_cast<float>(i), 3.5f, z}, Vector3{0.25f, 3.0f, t}, kRoomBar);
+
+    DrawCubeV(Vector3{-1.5f, 0.75f, -2.0f}, Vector3{1.5f, 1.5f, 1.5f}, kRoomBlock);
+}
+
+// Temple or room, whichever is active.
+void RaylibMain::drawWorld() const {
+    if (m_sceneId == SceneId::Temple)
+        drawTemple();
+    else
+        drawRoom();
+}
+
+// Tight clip planes around the scene keep the shadow test precise.
+shimera::Camera RaylibMain::drawShadowMap() {
+    const Vector3 sun = toSun();
+    Camera3D light{};
+    light.position = Vector3Add(m_shadowCenter, Vector3Scale(sun, m_lightDistance));
+    light.target = m_shadowCenter;
+    light.up = std::fabs(sun.y) > 0.99f ? Vector3{0.0f, 0.0f, -1.0f} : Vector3{0.0f, 1.0f, 0.0f};
+    light.fovy = m_shadowFrame;
+    light.projection = CAMERA_ORTHOGRAPHIC;
+
+    rlSetClipPlanes(1.0, 2.0 * m_lightDistance);
+    m_shadow->begin();
+        ClearBackground(WHITE);
+        BeginMode3D(light);
+            drawWorld();
+            const shimera::Camera camera = shimera::RaylibTarget::cameraFromRaylib(toShimera(light.position));
+        EndMode3D();
+    m_shadow->end();
+    return camera;
+}
+
+// The 2D sky leaves the depth at the far plane, so the rays see sky there.
+shimera::Camera RaylibMain::drawScene() {
+    rlSetClipPlanes(0.1, 500.0);
     m_scene->begin();
         ClearBackground(BLACK);
+        if (m_sceneId == SceneId::Temple)
+            DrawRectangleGradientV(0, 0, m_scene->getWidth(), m_scene->getHeight(), kSkyTop, kSkyHorizon);
+        else
+            DrawRectangle(0, 0, m_scene->getWidth(), m_scene->getHeight(), kRoomSky);
         BeginMode3D(m_camera);
-            if (m_skyMode) {
-                drawFlatWorld();
-            } else {
-                drawPlanet();
-            }
-            // Matrices exactly as raylib set them up, read while the 3D mode is active.
+            drawWorld();
             const shimera::Camera camera = shimera::RaylibTarget::cameraFromRaylib(toShimera(m_camera.position));
         EndMode3D();
     m_scene->end();
+    return camera;
+}
 
-    m_fx->get<shimera::AtmosphericScattering>()
-        .withCamera(camera)
-        .withSunAngles(m_sunElevation, m_sunAzimuth);
+// Render textures are stored upside down for raylib, hence the negative height when the
+// effect is off.
+void RaylibMain::draw() {
+    const shimera::Camera lightCamera = drawShadowMap();
+    const shimera::Camera camera = drawScene();
+
+    auto& rays = m_fx->get<shimera::GodRays>();
+    rays.withCamera(camera).withShadowMap(*m_shadow->getDepth(), lightCamera);
 
     BeginDrawing();
         ClearBackground(BLACK);
-        m_fx->render(*m_scene);
+        if (m_godRays) {
+            m_fx->render(*m_scene);
+        } else {
+            const RenderTexture2D& scene = *m_scene->native<RenderTexture2D>();
+            DrawTextureRec(scene.texture, Rectangle{0.0f, 0.0f, static_cast<float>(scene.texture.width),
+                           -static_cast<float>(scene.texture.height)}, Vector2{0.0f, 0.0f}, WHITE);
+        }
+        DrawFPS(10, 10);
+        DrawText(TextFormat("%s   god rays %s   debug: %s", m_sceneId == SceneId::Temple ? "temple" : "room",
+                            m_godRays ? "on" : "off", kDebugNames[static_cast<int>(rays.getDebugMode())]),
+                 10, 34, 20, RAYWHITE);
+        DrawText(TextFormat("sun %.0f / %.0f deg%s   density %.3f", m_sunElevation, m_sunAzimuth,
+                            m_animateSun ? " (animated)" : "", rays.getDensity()), 10, 58, 20, RAYWHITE);
+        if (m_showHelp)
+            drawHelp(10, 90);
     EndDrawing();
 }
 
+// Runs the example and logs any error.
 int main() {
     try {
-        RaylibMain example("Shimera - Raylib atmosphere example", kWindowWidth, kWindowHeight);
+        RaylibMain example("Shimera - Raylib god rays example", kWindowWidth, kWindowHeight);
         example.InitShimera();
         example.run();
     } catch (const std::exception& error) {
