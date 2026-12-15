@@ -15,6 +15,9 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+// Raylib example of the god rays: a temple and a barred room, switched with M. Each frame draws the
+// scene twice, from the camera and from the sun into the shadow map.
+
 #pragma once
 
 #include <raylib.h>
@@ -24,53 +27,77 @@
 
 #include <optional>
 
-/**
- * A standalone Raylib 3D example. Shimera's atmosphere over a planet with a box and a
- * sphere on it, or over a flat ground (sky mode). F switches between a full free camera
- * and a movement tied to the ground. Keys are printed at start.
- */
+// Owns the window, the two host targets and the pipeline, and runs the example's main loop.
 class RaylibMain {
 public:
+    // Opens the resizable window and captures the mouse.
     RaylibMain(const char* title, int width, int height);
+    // Releases Shimera, then closes the window.
     ~RaylibMain();
 
+    // Not copyable, it owns the window.
     RaylibMain(const RaylibMain&) = delete;
+    // Not copy-assignable, it owns the window.
     RaylibMain& operator=(const RaylibMain&) = delete;
+
+    // Creates the Shimera context, both targets and the pipeline with the god rays.
     void InitShimera();
+    // The main loop, until the window is closed.
     void run();
 
 private:
-    void drawPlanet() const;
-    void drawFlatWorld() const;
-    void applyMode();
+    // The two scenes, switched with M.
+    enum class SceneId { Temple, Room };
+
+    // Pillars under a roof of slabs, with slots for the sun to come through.
+    static void drawTemple();
+    // Each wall is its own slab: one cube around the room would be culled from inside.
+    static void drawRoom();
+    // Draws the current scene.
+    void drawWorld() const;
+    // Camera start, sun, shadow framing and medium of the scene.
+    void applyScene(SceneId id);
+    // Camera, sun and keys for this frame.
     void update(float dt);
-    void setFreeCam(bool enabled);
-    void syncFreeCam();
+    /* Movement keys go by position (W/A/S/D on QWERTY, Z/Q/S/D on AZERTY). Esc frees the mouse,
+     * a click captures it again. */
     void updateFreeCam(float dt);
-    void updateGroundCamera(float dt);
+    // I/K/J/L move the sun, T animates its azimuth.
     void updateSun(float dt);
-    void drawBallRim(const shimera::Camera& camera);
+    // Reads the typed characters, so the keys follow the keyboard layout.
+    void handleEffectKeys();
+    // World direction towards the sun, from its elevation and compass azimuth.
+    [[nodiscard]] Vector3 toSun() const;
+    // Draws the scene from the sun with an orthographic camera, returns that camera.
+    [[nodiscard]] shimera::Camera drawShadowMap();
+    // Draws the scene from the camera, returns that camera as raylib set it up.
+    [[nodiscard]] shimera::Camera drawScene();
+    // Draws the temple's statue, a Fresnel sphere, with the scene's camera.
+    void drawStatue(const shimera::Camera& camera);
+    // Renders the effect, or the plain scene when it is off, then the on-screen text.
     void draw();
 
     Camera3D m_camera{};
+    Vector3 m_forward{0.0f, 0.0f, -1.0f};
+    bool m_skipMouse = true;
+    bool m_mouseCaptured = true;
 
-    // The free camera owns its orientation, so nothing (planet, horizon) ever levels it.
-    bool m_freeCam = true;
-    Vector3 m_freeForward{0.0f, 0.0f, -1.0f};
-    Vector3 m_freeUp{0.0f, 1.0f, 0.0f};
-    float m_freeSpeed = 0.0f; // units per second, set with the mouse wheel
-    bool m_skipMouse = false; // capturing the cursor moves it, that frame must not turn the view
+    SceneId m_sceneId = SceneId::Temple;
+    float m_sunElevation = 28.0f;
+    float m_sunAzimuth = 15.0f;
+    bool m_animateSun = false;
+    bool m_godRays = true;
+    bool m_showHelp = true;
 
-    float m_sunElevation = 30.0f; // degrees above the horizon
-    float m_sunAzimuth = 150.0f; // degrees, compass: 0 north (-Z), 90 east (+X)
-    bool m_sunMoves = true;
-    bool m_skyMode = false;
-    bool m_running = true;
+    Vector3 m_shadowCenter{0.0f, 6.0f, 0.0f};
+    float m_shadowFrame = 90.0f;
+    float m_lightDistance = 120.0f;
 
     std::optional<shimera::Context> m_context;
     std::optional<shimera::RaylibTarget> m_scene;
+    std::optional<shimera::RaylibTarget> m_shadow;
     std::optional<shimera::EffectPipeline> m_fx;
 
-    std::optional<shimera::GLMesh> m_rim;
-    std::optional<shimera::Fresnel> m_fresnel;
+    std::optional<shimera::GLMesh> m_statueMesh;
+    std::optional<shimera::Fresnel> m_statue;
 };

@@ -36,9 +36,10 @@ class ShaderMaterial : public Material {
 
             const GLStateGuard guard;
 
-            m_shader->bind();
+            // bind() uploads the uniform blocks, so it comes after this frame's values are written.
             applySceneUniforms(camera);
             static_cast<Derived*>(this)->updateUniforms();
+            m_shader->bind();
             applyRenderState();
             mesh.draw();
         }
