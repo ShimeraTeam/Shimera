@@ -104,7 +104,6 @@ jobs:
             mv README.md shimera-${{ env.version }}
             mv LICENSE shimera-${{ env.version }}
             mv res/shader/generated shimera-${{ env.version }}/res/shader
-            mv res/shader/material shimera-${{ env.version }}/res/shader
             tar -cvf shimera-${{ env.version }}-${{ matrix.backend }}-linux-${{ matrix.architecture }}.tar shimera-${{ env.version }}
 
         - name: Zip Windows builds
@@ -127,7 +126,6 @@ jobs:
             Move-Item README.md shimera-${{ env.version }}
             Move-Item LICENSE shimera-${{ env.version }}
             Move-Item res/shader/generated shimera-${{ env.version }}/res/shader
-            Move-Item res/shader/material shimera-${{ env.version }}/res/shader
             Compress-Archive -Path shimera-${{ env.version }} -DestinationPath shimera-${{ env.version }}-${{ matrix.backend }}-windows-${{ matrix.architecture }}.zip
 
         - name: Upload Linux artifact

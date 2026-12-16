@@ -134,6 +134,21 @@ Good pull requests are:
 
 Please mention the backend you changed, the commands you ran, and any known limitations. Give the pull request a title in the Conventional Commits format too (for example `fix(raylib): restore texture filtering`).
 
+## Response Times
+
+Shimera is maintained by a small team, so please allow some time for us to get back to you. These are the delays we aim for:
+
+| | What we do | Within |
+|---|---|---|
+| **Issues** | A maintainer answers, labels the issue and says whether it will be worked on. | 7 days |
+| **Pull requests** | A maintainer reviews the pull request, then approves it or asks for changes. | 14 days to 1 month |
+
+The review time of a pull request depends on its size: a small fix is usually reviewed within 14 days, while a large feature or a change touching several backends can take up to a month. If you have had no answer after these delays, feel free to leave a comment on the issue or pull request to remind us.
+
+### Inactivity
+
+If we ask you for more information or for changes and get no answer within 1 month, the issue or pull request may be closed. You can reopen it, or open a new one, whenever you want to pick it up again.
+
 ## Community
 
 Be respectful and constructive in issues and reviews. Contributions should make the project easier to use, easier to maintain, or easier to understand.

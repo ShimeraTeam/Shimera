@@ -37,6 +37,7 @@
 #include "effects/Vignette.hpp"
 #include "effects/ChromaticAberration.hpp"
 #include "effects/GaussianBlur.hpp"
+#include "effects/GodRays.hpp"
 #include "materials/Fresnel.hpp"
 #include "scene/Camera.hpp"
 #include "scene/Transform.hpp"
