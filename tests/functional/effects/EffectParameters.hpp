@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// Shimera: a simple way to add visual effects without any GPU knowledge
+// Copyright (C) 2025-2026 The Shimera Authors
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, version 3 of the License.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+#pragma once
+
+#include <cstddef>
+#include <string>
+
+#include <gtest/gtest.h>
+
+#include "shimera.hpp"
+
+namespace shimera::test {
+
+template <typename... Ts>
+struct TypeList {
+    using Types = ::testing::Types<Ts...>;
+    static constexpr std::size_t size = sizeof...(Ts);
+};
+
+template <typename TEffect>
+struct EffectParameters;
+
+// The user documentation gives no range for this effect: these bounds still make physical sense.
+template <>
+struct EffectParameters<AtmosphericScattering> {
+    static constexpr const char* kName = "AtmosphericScattering";
+
+    static Camera cameraAt(const float altitude, const int width, const int height) {
+        return Camera::perspective(Vec3(0.0f, 100.0f + altitude, 0.0f), Vec3(0.0f, 0.0f, -200.0f),
+                                   Vec3(0.0f, 1.0f, 0.0f), 60.0f,
+                                   static_cast<float>(width) / static_cast<float>(height), 0.1f, 1000.0f);
+    }
+
+    // On the ground, at night, through an empty atmosphere, with one sample per pass.
+    static void minimum(AtmosphericScattering& fx, const int width, const int height) {
+        fx.withPlanet(Vec3(0.0), 100.0, 3.0).withCamera(cameraAt(0.1f, width, height))
+          .withSunAngles(-90.0f, 0.0f).withSunIlluminance(Vec3(0.0f)).withSunDisk(0.01f, 0.0f, 0.0f)
+          .withAerialDistanceScale(0.0f).withExposure(0.0f)
+          .withQuality({.transmittanceSteps = 1, .multiScatterDirections = 1, .multiScatterSteps = 1,
+                        .skyViewSamples = 1, .aerialSamples = 1, .spaceSamples = 1, .referenceSamples = 1,
+                        .jitter = false});
+        fx.profile().densityScale = 0.0f;
+        fx.profile().multiScatteringFactor = 0.0f;
+    }
+
+    // From space, at noon, through a dense and hazy atmosphere, with twice the default samples.
+    static void maximum(AtmosphericScattering& fx, const int width, const int height) {
+        fx.withPlanet(Vec3(0.0), 100.0, 10.0).withCamera(cameraAt(200.0f, width, height))
+          .withSunAngles(90.0f, 360.0f).withSunIlluminance(Vec3(20.0f)).withSunDisk(10.0f, 10.0f, 1.0f)
+          .withAerialDistanceScale(100.0f).withExposure(10.0f)
+          .withQuality({.transmittanceSteps = 80, .multiScatterDirections = 128, .multiScatterSteps = 40,
+                        .skyViewSamples = 60, .aerialSamples = 32, .spaceSamples = 48, .referenceSamples = 256,
+                        .jitter = true});
+        fx.profile().densityScale = 5.0f;
+        fx.profile().hazeAmount = 10.0f;
+        fx.profile().heightScale = 3.0f;
+    }
+};
+
+template <>
+struct EffectParameters<Bloom> {
+    static constexpr const char* kName = "Bloom";
+    static void minimum(Bloom& fx, int, int) {
+        fx.withThreshold(0.0f).withKnee(0.0f).withIntensity(0.0f).withBlurSigma(1.0f).withBlurSamples(5);
+    }
+    static void maximum(Bloom& fx, int, int) {
+        fx.withThreshold(1.0f).withKnee(0.5f).withIntensity(3.0f).withBlurSigma(30.0f).withBlurSamples(90);
+    }
+};
+
+template <>
+struct EffectParameters<Brightness> {
+    static constexpr const char* kName = "Brightness";
+    static void minimum(Brightness& fx, int, int) { fx.withStrength(-1.0f); }
+    static void maximum(Brightness& fx, int, int) { fx.withStrength(1.0f); }
+};
+
+template <>
+struct EffectParameters<ChromaticAberration> {
+    static constexpr const char* kName = "ChromaticAberration";
+    static void minimum(ChromaticAberration& fx, int, int) {
+        fx.withStrength(0.0f).withRadius(false).withContrast(0.5f).withSamples(1);
+    }
+    static void maximum(ChromaticAberration& fx, int, int) {
+        fx.withStrength(1.0f).withRadius(true).withContrast(3.0f).withSamples(64);
+    }
+};
+
+template <>
+struct EffectParameters<ColorTint> {
+    static constexpr const char* kName = "ColorTint";
+    static void minimum(ColorTint& fx, int, int) { fx.withTint(Vec3(0.0f, 0.0f, 0.0f)); }
+    static void maximum(ColorTint& fx, int, int) { fx.withTint(Vec3(1.0f, 1.0f, 1.0f)); }
+};
+
+template <>
+struct EffectParameters<Contrast> {
+    static constexpr const char* kName = "Contrast";
+    static void minimum(Contrast& fx, int, int) { fx.withContrastFactor(0.0f); }
+    static void maximum(Contrast& fx, int, int) { fx.withContrastFactor(2.0f); }
+};
+
+template <>
+struct EffectParameters<Distortion> {
+    static constexpr const char* kName = "Distortion";
+    static void minimum(Distortion& fx, int, int) {
+        fx.withTime(0.0f).withNoiseScale(0.1f).withDistortionStrength(0.0f).withTimeScale(0.01f);
+    }
+    static void maximum(Distortion& fx, int, int) {
+        // time has no upper bound: one hour of animation stands in for it.
+        fx.withTime(3600.0f).withNoiseScale(10.0f).withDistortionStrength(0.5f).withTimeScale(1.0f);
+    }
+};
+
+template <>
+struct EffectParameters<GaussianBlur> {
+    static constexpr const char* kName = "GaussianBlur";
+    static void minimum(GaussianBlur& fx, const int width, const int height) {
+        fx.withSigma(0.5f).withSamples(3).withResolution(Vec2(static_cast<float>(width), static_cast<float>(height)));
+    }
+    static void maximum(GaussianBlur& fx, const int width, const int height) {
+        fx.withSigma(30.0f).withSamples(60).withResolution(Vec2(static_cast<float>(width), static_cast<float>(height)));
+    }
+};
+
+template <>
+struct EffectParameters<Pixelisation> {
+    static constexpr const char* kName = "Pixelisation";
+    static void minimum(Pixelisation& fx, const int width, const int height) {
+        fx.withPixelSizeX(1.0f).withPixelSizeY(1.0f).withOffset(Vec2(0.0f, 0.0f))
+          .withResolution(Vec2(static_cast<float>(width), static_cast<float>(height)));
+    }
+    static void maximum(Pixelisation& fx, const int width, const int height) {
+        fx.withPixelSizeX(static_cast<float>(width)).withPixelSizeY(static_cast<float>(height))
+          .withOffset(Vec2(1.0f, 1.0f))
+          .withResolution(Vec2(static_cast<float>(width), static_cast<float>(height)));
+    }
+};
+
+template <>
+struct EffectParameters<Saturation> {
+    static constexpr const char* kName = "Saturation";
+    static void minimum(Saturation& fx, int, int) { fx.withSaturationFactor(0.0f); }
+    static void maximum(Saturation& fx, int, int) { fx.withSaturationFactor(2.0f); }
+};
+
+// The user documentation has no page for this effect yet: exposure has no upper bound, 10 stands in for it.
+template <>
+struct EffectParameters<Tonemap> {
+    static constexpr const char* kName = "Tonemap";
+    static void minimum(Tonemap& fx, int, int) {
+        fx.withExposure(0.0f).withOperator(Tonemap::Operator::None).withGammaEncode(false);
+    }
+    static void maximum(Tonemap& fx, int, int) {
+        fx.withExposure(10.0f).withOperator(Tonemap::Operator::Aces).withGammaEncode(true);
+    }
+};
+
+template <>
+struct EffectParameters<Vignette> {
+    static constexpr const char* kName = "Vignette";
+    static void minimum(Vignette& fx, int, int) {
+        fx.withStrength(0.0f).withRadius(0.0f).withGap(0.0f).withColor(Vec4(0.0f, 0.0f, 0.0f, 0.0f)).withRounded(false);
+    }
+    static void maximum(Vignette& fx, int, int) {
+        fx.withStrength(1.0f).withRadius(1.0f).withGap(1.0f).withColor(Vec4(1.0f, 1.0f, 1.0f, 1.0f)).withRounded(true);
+    }
+};
+
+// Names the typed tests after the effect instead of an index: EffectFunctionalTest/Bloom.
+struct EffectNames {
+    template <typename TEffect>
+    static std::string GetName(int) { return EffectParameters<TEffect>::kName; }
+};
+
+}
