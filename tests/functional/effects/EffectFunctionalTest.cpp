@@ -32,8 +32,8 @@ namespace {
 
 using AllEffects = test::TypeList<
     shimera::AtmosphericScattering, shimera::Bloom, shimera::Brightness, shimera::ChromaticAberration,
-    shimera::ColorTint, shimera::Contrast, shimera::Distortion, shimera::GaussianBlur, shimera::Pixelisation,
-    shimera::Saturation, shimera::Tonemap, shimera::Vignette>;
+    shimera::ColorTint, shimera::Contrast, shimera::Distortion, shimera::GaussianBlur, shimera::GodRays,
+    shimera::Pixelisation, shimera::Saturation, shimera::Tonemap, shimera::Vignette>;
 
 constexpr int kFrames = 3;
 
@@ -61,6 +61,7 @@ class EffectFunctionalTest : public ContextTest {
             const GLTexture input(kWidth, kHeight);
             const GLTexture depth(kWidth, kHeight, GLTexture::Format::Depth);
             GLFramebuffer target(kWidth, kHeight);
+            test::giveInputs(pipeline.get<TEffect>(), depth);
 
             EXPECT_NO_THROW(renderFrames(pipeline, input, target, depth));
             EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
@@ -86,6 +87,7 @@ TYPED_TEST(EffectFunctionalTest, FindsEveryUniform) {
     const GLTexture input(this->kWidth, this->kHeight);
     const GLTexture depth(this->kWidth, this->kHeight, GLTexture::Format::Depth);
     GLFramebuffer target(this->kWidth, this->kHeight);
+    test::giveInputs(pipeline.get<TypeParam>(), depth);
 
     const StderrCapture stderrCapture;
     pipeline.render(input, target, &depth);
@@ -114,6 +116,7 @@ TYPED_TEST(EffectFunctionalTest, SurvivesResize_BetweenFrames) {
     const GLTexture input(this->kWidth, this->kHeight);
     const GLTexture depth(this->kWidth, this->kHeight, GLTexture::Format::Depth);
     GLFramebuffer target(this->kWidth, this->kHeight);
+    test::giveInputs(pipeline.get<TypeParam>(), depth);
     pipeline.render(input, target, &depth);
 
     const int halfWidth = this->kWidth / 2;
@@ -137,6 +140,11 @@ class EffectChainFunctionalTest : public ContextTest {
             (pipeline.add<TEffects>(), ...);
         }
 
+        template <typename... TEffects>
+        static void giveAllInputs(EffectPipeline& pipeline, const GLTexture& depth, test::TypeList<TEffects...>) {
+            (test::giveInputs(pipeline.get<TEffects>(), depth), ...);
+        }
+
         static void expectChainRendersCleanly(const bool hdr) {
             while (glGetError() != GL_NO_ERROR) {}
             EffectPipeline pipeline(kWidth, kHeight, hdr);
@@ -145,6 +153,7 @@ class EffectChainFunctionalTest : public ContextTest {
             const GLTexture input(kWidth, kHeight);
             const GLTexture depth(kWidth, kHeight, GLTexture::Format::Depth);
             GLFramebuffer target(kWidth, kHeight);
+            giveAllInputs(pipeline, depth, AllEffects{});
 
             const StderrCapture stderrCapture;
             for (int frame = 0; frame < kFrames; ++frame)

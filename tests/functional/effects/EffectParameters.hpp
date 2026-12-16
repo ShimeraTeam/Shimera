@@ -35,7 +35,6 @@ struct TypeList {
 template <typename TEffect>
 struct EffectParameters;
 
-// The user documentation gives no range for this effect: these bounds still make physical sense.
 template <>
 struct EffectParameters<AtmosphericScattering> {
     static constexpr const char* kName = "AtmosphericScattering";
@@ -46,7 +45,6 @@ struct EffectParameters<AtmosphericScattering> {
                                    static_cast<float>(width) / static_cast<float>(height), 0.1f, 1000.0f);
     }
 
-    // On the ground, at night, through an empty atmosphere, with one sample per pass.
     static void minimum(AtmosphericScattering& fx, const int width, const int height) {
         fx.withPlanet(Vec3(0.0), 100.0, 3.0).withCamera(cameraAt(0.1f, width, height))
           .withSunAngles(-90.0f, 0.0f).withSunIlluminance(Vec3(0.0f)).withSunDisk(0.01f, 0.0f, 0.0f)
@@ -58,7 +56,6 @@ struct EffectParameters<AtmosphericScattering> {
         fx.profile().multiScatteringFactor = 0.0f;
     }
 
-    // From space, at noon, through a dense and hazy atmosphere, with twice the default samples.
     static void maximum(AtmosphericScattering& fx, const int width, const int height) {
         fx.withPlanet(Vec3(0.0), 100.0, 10.0).withCamera(cameraAt(200.0f, width, height))
           .withSunAngles(90.0f, 360.0f).withSunIlluminance(Vec3(20.0f)).withSunDisk(10.0f, 10.0f, 1.0f)
@@ -122,7 +119,6 @@ struct EffectParameters<Distortion> {
         fx.withTime(0.0f).withNoiseScale(0.1f).withDistortionStrength(0.0f).withTimeScale(0.01f);
     }
     static void maximum(Distortion& fx, int, int) {
-        // time has no upper bound: one hour of animation stands in for it.
         fx.withTime(3600.0f).withNoiseScale(10.0f).withDistortionStrength(0.5f).withTimeScale(1.0f);
     }
 };
@@ -135,6 +131,25 @@ struct EffectParameters<GaussianBlur> {
     }
     static void maximum(GaussianBlur& fx, const int width, const int height) {
         fx.withSigma(30.0f).withSamples(60).withResolution(Vec2(static_cast<float>(width), static_cast<float>(height)));
+    }
+};
+
+template <>
+struct EffectParameters<GodRays> {
+    static constexpr const char* kName = "GodRays";
+    static void minimum(GodRays& fx, int, int) {
+        fx.withLightColor(Vec3(0.0f)).withIntensity(0.0f).withDensity(0.0f).withScatteringColor(Vec3(0.0f))
+          .withAnisotropy(-1.0f).withExtinction(0.0f).withAmbient(Vec3(0.0f)).withMaxDistance(0.0f)
+          .withShadowBias(0.0f).withExposure(0.0f)
+          .withQuality({.stepSize = 0.0f, .minSteps = 1, .maxSteps = 1, .jitter = false,
+                        .resolutionScale = 0.1f, .blur = false, .blurRadius = 1});
+    }
+    static void maximum(GodRays& fx, int, int) {
+        fx.withLightColor(Vec3(20.0f)).withIntensity(10.0f).withDensity(1.0f).withScatteringColor(Vec3(1.0f))
+          .withAnisotropy(1.0f).withExtinction(1.0f).withAmbient(Vec3(1.0f)).withMaxDistance(1000.0f)
+          .withShadowBias(0.1f).withExposure(10.0f)
+          .withQuality({.stepSize = 0.1f, .minSteps = 192, .maxSteps = 192, .jitter = true,
+                        .resolutionScale = 1.0f, .blur = true, .blurRadius = 16});
     }
 };
 
@@ -159,7 +174,6 @@ struct EffectParameters<Saturation> {
     static void maximum(Saturation& fx, int, int) { fx.withSaturationFactor(2.0f); }
 };
 
-// The user documentation has no page for this effect yet: exposure has no upper bound, 10 stands in for it.
 template <>
 struct EffectParameters<Tonemap> {
     static constexpr const char* kName = "Tonemap";
@@ -182,7 +196,16 @@ struct EffectParameters<Vignette> {
     }
 };
 
-// Names the typed tests after the effect instead of an index: EffectFunctionalTest/Bloom.
+template <typename TEffect>
+void giveInputs(TEffect&, const GLTexture&) {}
+
+inline void giveInputs(GodRays& fx, const GLTexture& shadowMap) {
+    Mat4 projection = Mat4::identity();
+    projection.m[0] = projection.m[5] = 0.02f;
+    projection.m[10] = -0.02f;
+    fx.withShadowMap(shadowMap, Camera::fromMatrices(Mat4::identity(), projection, Vec3(0.0f)));
+}
+
 struct EffectNames {
     template <typename TEffect>
     static std::string GetName(int) { return EffectParameters<TEffect>::kName; }
