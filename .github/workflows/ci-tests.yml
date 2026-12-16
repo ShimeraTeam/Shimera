@@ -78,3 +78,71 @@ jobs:
       - name: Run Windows
         if: runner.os == 'Windows'
         run: .\run-tests.bat
+
+  coverage:
+    runs-on: ubuntu-latest
+    name: Coverage
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GALLIUM_DRIVER: llvmpipe
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+          build-essential cmake pkg-config \
+          xutils-dev autoconf automake libtool gperf \
+          libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev \
+          libxss-dev libxext-dev libxfixes-dev libudev-dev \
+          libgl1-mesa-dev libglu1-mesa-dev libpng-dev libfreetype6-dev \
+          libxkbcommon-dev libxcb1-dev libxcb-image0-dev libxcb-keysyms1-dev \
+          libxcb-shm0-dev libxcb-randr0-dev \
+          xvfb libgl1-mesa-dri
+
+      - name: Setup xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: ".xmake-cache"
+
+      - name: Install slangc
+        shell: bash
+        env:
+          SLANG_VERSION: "2026.21"
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o slang.tar.gz \
+            "https://github.com/shader-slang/slang/releases/download/v$SLANG_VERSION/slang-$SLANG_VERSION-linux-x86_64-glibc-2.27.tar.gz"
+          mkdir slang
+          tar -xzf slang.tar.gz -C slang
+          slang/bin/slangc -v
+          echo "$RUNNER_TEMP/slang/bin" >> "$GITHUB_PATH"
+
+      - name: Install gcovr
+        run: pipx install gcovr==8.9
+
+      - name: Run tests and measure coverage
+        run: xvfb-run -a -s "-screen 0 1280x720x24" bash ./run-coverage.sh
+
+      - name: Show coverage on the run page
+        if: always() && hashFiles('build/coverage/summary.md') != ''
+        run: cat build/coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment coverage on the pull request
+        if: always() && hashFiles('build/coverage/summary.md') != '' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body-file build/coverage/summary.md
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: build/coverage/report/
+          if-no-files-found: ignore
