@@ -1,5 +1,14 @@
 #!/bin/bash
-# run-tests.sh
+# run-tests.sh [unit|integration|functional|benchmark|all]
+#
+#   unit          unit tests only
+#   integration   integration tests, every host
+#   functional    functional tests, every host
+#   benchmark     benchmarks, every host (needs a real GPU)
+#   all           everything but the benchmarks (default)
+#
+# Hosts excluded with `xmake f --sfml=n --raylib=n --sdl=n` are skipped, and so is a
+# level that has no test file yet.
 
 run_test() {
   name=$1
@@ -21,28 +30,51 @@ run_test() {
   fi
 }
 
+# has_target <target>: false when its host is excluded or its level has no test yet.
+has_target() {
+  xmake show -t "$1" >/dev/null 2>&1
+}
+
+# run_level <title> <targets...>: builds then runs every target of a level that exists.
+run_level() {
+  echo "=====$1 Tests====="
+  shift
+  for target in "$@"; do
+    has_target "$target" || continue
+    run_test "Build $target" "xmake build $target" || { status=1; continue; }
+    xmake run "$target" || status=1
+  done
+}
+
+HOSTS="glfw sfml raylib sdl"
+level=${1:-all}
+
+case $level in
+  unit|integration|functional|benchmark|all) ;;
+  *) echo "usage: $0 [unit|integration|functional|benchmark|all]" >&2; exit 2 ;;
+esac
+
 status=0
 
-run_test "Configure and Build" "xmake f -y -c && xmake require -y && xmake" || exit 1
+# No -c here: it would reset the options, such as a host excluded with --sdl=n.
+run_test "Configure and Build" "xmake f -y && xmake require -y && xmake" || exit 1
 
-run_test "Build Shimera GLFW" "xmake build shimera-glfw" || status=1
-run_test "Build Shimera Raylib" "xmake build shimera-raylib" || status=1
-run_test "Build Shimera SFML" "xmake build shimera-sfml" || status=1
-run_test "Build Shimera SDL" "xmake build shimera-sdl" || status=1
+for host in $HOSTS; do
+  has_target "shimera-$host" || continue
+  run_test "Build Shimera $host" "xmake build shimera-$host" || status=1
+done
 run_test "Build Glsl Shaders" "xmake build shaders" || exit 1
-run_test "Build Glfw Resilience Tests" "xmake build glfw-resilience-tests" || status=1
-run_test "Build Raylib Resilience Tests" "xmake build raylib-resilience-tests" || status=1
-run_test "Build SFML Resilience Tests" "xmake build sfml-resilience-tests" || status=1
-run_test "Build SDL Resilience Tests" "xmake build sdl-resilience-tests" || status=1
 
-if ! cd build/linux/x86_64/release/; then
-  exit 1
+if [ "$level" = "unit" ] || [ "$level" = "all" ]; then
+  run_level "Unit" unit-tests
 fi
-
-echo "=====Resilience Tests====="
-./glfw-resilience-tests || status=1
-./raylib-resilience-tests || status=1
-./sfml-resilience-tests || status=1
-./sdl-resilience-tests || status=1
+for tests in integration functional; do
+  if [ "$level" = "$tests" ] || [ "$level" = "all" ]; then
+    run_level "${tests^}" $(for host in $HOSTS; do echo "$host-$tests-tests"; done)
+  fi
+done
+if [ "$level" = "benchmark" ]; then
+  run_level "Benchmark" $(for host in $HOSTS; do echo "$host-benchmarks"; done)
+fi
 
 exit $status

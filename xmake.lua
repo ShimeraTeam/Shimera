@@ -25,6 +25,9 @@ add_requires("stb")
 -- Build-time only, converts Slang's Vulkan-flavoured SPIR-V into desktop GLSL 330.
 add_requires("spirv-cross 1.3.268+0")
 add_requires("gtest")
+if #os.files(path.join(os.projectdir(), "tests", "benchmark", "**.cpp")) > 0 then
+    add_requires("benchmark")
+end
 
 if has_config("sfml") then
     -- graphics + window only. the libs used by Shimera never plays a sound or opens a socket.
@@ -248,41 +251,67 @@ target("sdl_example")
     set_rundir("$(projectdir)")
 end
 
--- resilience tests, one binary per host
-target("glfw-resilience-tests")
-    set_kind("binary")
-    set_default(false)
-    add_files("tests/resilience/*.cpp")
-    add_deps("shimera-glfw")
-    add_defines("SHIMERA_HOST_GLFW")
-    add_packages("gtest", "glfw")
+local function has_tests(dir)
+    return #os.files(path.join(os.projectdir(), "tests", dir, "**.cpp")) > 0
+end
 
-if has_config("sfml") then
-target("sfml-resilience-tests")
+local function enabled_hosts()
+    local hosts = {"glfw"}
+    for _, host in ipairs({"sfml", "raylib", "sdl"}) do
+        if has_config(host) then
+            table.insert(hosts, host)
+        end
+    end
+    return hosts
+end
+
+if has_tests("unit") then
+target("unit-tests")
     set_kind("binary")
     set_default(false)
-    add_files("tests/resilience/*.cpp")
-    add_deps("shimera-sfml")
-    add_defines("SHIMERA_HOST_SFML")
+    add_files("tests/unit/**.cpp", "tests/common/Main.cpp")
+    add_includedirs("tests/common")
+    add_deps("shimera")
     add_packages("gtest")
 end
 
-if has_config("raylib") then
-target("raylib-resilience-tests")
-    set_kind("binary")
-    set_default(false)
-    add_files("tests/resilience/*.cpp")
-    add_deps("shimera-raylib")
-    add_defines("SHIMERA_HOST_RAYLIB")
-    add_packages("gtest")
+-- integration and functional: one binary per host, each opening a hidden window
+for _, level in ipairs({"integration", "functional"}) do
+    if has_tests(level) then
+        for _, host in ipairs(enabled_hosts()) do
+            target(host .. "-" .. level .. "-tests")
+                set_kind("binary")
+                set_default(false)
+                if os.isfile(path.join(os.projectdir(), "tests", level, "ContextTest.cpp")) then
+                    add_files("tests/" .. level .. "/ContextTest.cpp")
+                    add_files("tests/" .. level .. "/**.cpp|ContextTest.cpp")
+                else
+                    add_files("tests/" .. level .. "/**.cpp")
+                end
+                add_files("tests/common/Main.cpp")
+                add_includedirs("tests/common")
+                add_deps("shimera-" .. host)
+                add_defines("SHIMERA_HOST_" .. host:upper())
+                add_packages("gtest")
+                if host == "glfw" then
+                    add_packages("glfw")
+                end
+        end
+    end
 end
 
-if has_config("sdl") then
-target("sdl-resilience-tests")
-    set_kind("binary")
-    set_default(false)
-    add_files("tests/resilience/*.cpp")
-    add_deps("shimera-sdl")
-    add_defines("SHIMERA_HOST_SDL")
-    add_packages("gtest")
+if has_tests("benchmark") then
+    for _, host in ipairs(enabled_hosts()) do
+        target(host .. "-benchmarks")
+            set_kind("binary")
+            set_default(false)
+            add_files("tests/benchmark/**.cpp")
+            add_includedirs("tests/common")
+            add_deps("shimera-" .. host)
+            add_defines("SHIMERA_HOST_" .. host:upper())
+            add_packages("benchmark", "gtest")
+            if host == "glfw" then
+                add_packages("glfw")
+            end
+    end
 end
