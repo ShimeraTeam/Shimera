@@ -111,9 +111,15 @@ For more information on code standards and practices, see the [Coding Standards]
 
 ## Testing
 
-Before opening a pull request, make sure the project still builds and, when relevant, run the example or memory test targets for the backend you touched.
+Run the tests before opening a pull request (`run-tests.bat` on Windows):
 
-If your change affects rendering, shaders, or backend behavior, add or update an example when possible.
+```bash
+./run-tests.sh
+```
+
+A bug fix comes with a test that fails without the fix, and a new class or effect comes with its tests. The CI checks that the tests cover at least 80 % of `src/` and 85 % of the critical path. See the [Testing Policy](https://shimerateam.github.io/Docs/contributor/testing_policy.html) for details.
+
+If your change affects rendering, also check it with the examples: the tests do not check pixels.
 
 ## Documentation
 
