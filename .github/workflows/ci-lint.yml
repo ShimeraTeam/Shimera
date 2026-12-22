@@ -49,6 +49,7 @@ jobs:
           tidy-checks: ''
           database: 'build'
           extensions: 'cpp,hpp,h,inl'
-          ignore: 'build|.xmake|res/shader/generated'
+          ignore: 'build|.xmake-cache|.xmake|res/shader/generated'
+          files-changed-only: false
           step-summary: true
           thread-comments: ${{ github.event.pull_request.head.repo.full_name == github.repository && 'update' }}
