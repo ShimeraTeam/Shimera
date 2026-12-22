@@ -14,7 +14,17 @@ repos:
         language: system
         files: ^(src|res/shader|examples)/.*\.(cpp|hpp|h|inl|slang|frag|vert)$
         stages: [pre-commit]
+      
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v23.1.8
+    hooks:
+      - id: clang-format
+        name: clang-format
+        files: ^(src|tests|examples)/.*\.(cpp|hpp|h|inl)$
+        stages: [pre-commit]
 
+  - repo: local
+    hooks:
       - id: compile-commands
         name: Generate compile_commands.json
         entry: xmake project -k compile_commands --outputdir=build
