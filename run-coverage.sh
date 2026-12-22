@@ -12,6 +12,19 @@ mkdir -p "$output/report" "$XMAKE_CONFIGDIR"
 xmake f -y -m debug -o "$output" --cxflags=--coverage --ldflags=--coverage
 bash ./run-tests.sh
 
+status=0
+
 gcovr --filter src/ --exclude-throw-branches --fail-under-line 80 \
       --txt - --html-details "$output/report/index.html" \
-      --markdown-summary "$output/summary.md" "$output"
+      --markdown-summary "$output/summary.md" "$output" || status=1
+
+gcovr --exclude-throw-branches --fail-under-line 85 \
+      --filter 'src/Context\.' \
+      --filter 'src/EffectPipeline\.' \
+      --filter 'src/uniform/UniformBlock\.' \
+      --filter 'src/GL/GL(StateGuard|Shader|Texture|Framebuffer|Mesh)\.' \
+      --filter 'src/hosts/' \
+      --txt - --markdown-summary "$output/critical-path.md" "$output" || status=1
+
+{ echo; echo "### Critical path"; echo; cat "$output/critical-path.md"; } >> "$output/summary.md"
+exit $status
