@@ -18,6 +18,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -48,10 +49,10 @@ class AtmosphericScattering final : public ShaderEffect<AtmosphericScattering> {
         /* Physical: the planet profile keep real world behaviour.
          * Normalized: keep sky's look the same no matter the size
          * Sky: no planet in your world, only its sky (see `withSkyMode()`). */
-        enum class ScaleMode { Physical, Normalized, Sky };
+        enum class ScaleMode : std::uint8_t { Physical, Normalized, Sky };
 
         // Useful to check different LUTs and see work separated.
-        enum class DebugMode {
+        enum class DebugMode : std::uint8_t {
             Off = 0,
             Reference = 1,
             TransmittanceLut = 2,
@@ -64,7 +65,7 @@ class AtmosphericScattering final : public ShaderEffect<AtmosphericScattering> {
 
         // How the host's depth buffer is encoded. OpenGL defaults.
         struct DepthConvention {
-                enum class Range { NegOneToOne, ZeroToOne };
+                enum class Range : std::uint8_t { NegOneToOne, ZeroToOne };
                 Range range = Range::NegOneToOne;
                 bool reversed = false;
                 bool flipY = false;

@@ -18,6 +18,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 
 #include "uniform/Vec3.inl"
 
@@ -56,7 +57,7 @@ struct DensityLayer {
  * profile sets width to 0 and puts everything in layers[1]. */
 using DensityProfile = std::array<DensityLayer, 2>;
 
-enum class PhaseFunction : int {
+enum class PhaseFunction : std::uint8_t {
     None = 0, // absorbs only (ozone)
     Rayleigh = 1, // molecules
     CornetteShanks = 2, // aerosols, the usual Mie approximation

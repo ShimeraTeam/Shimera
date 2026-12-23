@@ -45,7 +45,7 @@ void clearDepth();
  */
 class GLFramebuffer {
     public:
-        enum class Depth { None, Renderbuffer, Texture };
+        enum class Depth : std::uint8_t { None, Renderbuffer, Texture };
 
         GLFramebuffer(int width, int height, bool samplableDepth = false,
                       GLTexture::Format colorFormat = GLTexture::Format::Color);

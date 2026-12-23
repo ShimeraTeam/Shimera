@@ -25,6 +25,7 @@
 #include <shimera.hpp>
 #include <hosts/RaylibTarget.hpp>
 
+#include <cstdint>
 #include <optional>
 
 // Owns the window, the two host targets and the pipeline, and runs the example's main loop.
@@ -47,7 +48,7 @@ public:
 
 private:
     // The two scenes, switched with M.
-    enum class SceneId { Temple, Room };
+    enum class SceneId : std::uint8_t { Temple, Room };
 
     // Pillars under a roof of slabs, with slots for the sun to come through.
     static void drawTemple();

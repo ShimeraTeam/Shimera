@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -35,7 +36,7 @@ namespace shimera {
 class GodRays final : public ShaderEffect<GodRays> {
     public:
         // Replaces the image with one input or intermediate result, to check them separately.
-        enum class DebugMode {
+        enum class DebugMode : std::uint8_t {
             Off = 0,
             ShadowMap = 1,
             InScatter = 2,
@@ -46,7 +47,7 @@ class GodRays final : public ShaderEffect<GodRays> {
         // How the host encodes its depth textures. The defaults are OpenGL's.
         struct DepthConvention {
             // The NDC depth range: [-1, 1] for OpenGL, [0, 1] for Vulkan, Metal and Direct3D.
-            enum class Range { NegOneToOne, ZeroToOne };
+            enum class Range : std::uint8_t { NegOneToOne, ZeroToOne };
             Range range = Range::NegOneToOne;
             bool reversed = false;
             bool flipY = false;
