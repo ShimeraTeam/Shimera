@@ -48,7 +48,7 @@ void main() { o_color = vec4(v_value); }
 )";
 
 // The message of the exception thrown by `call`, empty when it throws nothing.
-template <typename TCall>
+template<typename TCall>
 std::string errorOf(TCall call) {
     try {
         call();
@@ -58,14 +58,13 @@ std::string errorOf(TCall call) {
     return {};
 }
 
-}
-
 class GLShaderTest : public ContextTest {
     protected:
         void SetUp() override {
             while (glGetError() != GL_NO_ERROR) {}
             const auto* test = ::testing::UnitTest::GetInstance()->current_test_info();
-            m_folder = std::filesystem::temp_directory_path() / ("shimera_" + std::string(test->name()));
+            m_folder =
+                std::filesystem::temp_directory_path() / ("shimera_" + std::string(test->name()));
             std::filesystem::create_directories(m_folder);
         }
 
@@ -75,7 +74,8 @@ class GLShaderTest : public ContextTest {
             std::filesystem::remove_all(m_folder, ignored);
         }
 
-        [[nodiscard]] std::string writeFile(const std::string& name, const std::string& content) const {
+        [[nodiscard]] std::string writeFile(const std::string& name,
+                                            const std::string& content) const {
             const std::filesystem::path path = m_folder / name;
             std::ofstream(path) << content;
             return path.string();
@@ -85,10 +85,11 @@ class GLShaderTest : public ContextTest {
             return (m_folder / name).string();
         }
 
-        template <std::size_t N>
+        template<std::size_t N>
         static std::array<float, N> readUniform(const GLShader& shader, const char* name) {
             std::array<float, N> values{};
-            glGetUniformfv(shader.handle(), glGetUniformLocation(shader.handle(), name), values.data());
+            glGetUniformfv(shader.handle(), glGetUniformLocation(shader.handle(), name),
+                           values.data());
             return values;
         }
 
@@ -111,14 +112,18 @@ TEST_F(GLShaderTest, CreatesProgram_FromFiles) {
 
 TEST_F(GLShaderTest, NamesTheFile_WhenVertexShaderIsMissing) {
     const std::string missing = missingFile("missing.vert");
-    const std::string error = errorOf([&] { GLShader::fromFiles(missing, writeFile("valid.frag", kFragment)); });
-    EXPECT_NE(error.find("cannot read vertex shader '" + missing + "'"), std::string::npos) << error;
+    const std::string error =
+        errorOf([&] { GLShader::fromFiles(missing, writeFile("valid.frag", kFragment)); });
+    EXPECT_NE(error.find("cannot read vertex shader '" + missing + "'"), std::string::npos)
+        << error;
 }
 
 TEST_F(GLShaderTest, NamesTheFile_WhenFragmentShaderIsMissing) {
     const std::string missing = missingFile("missing.frag");
-    const std::string error = errorOf([&] { GLShader::fromFiles(writeFile("valid.vert", kVertex), missing); });
-    EXPECT_NE(error.find("cannot read fragment shader '" + missing + "'"), std::string::npos) << error;
+    const std::string error =
+        errorOf([&] { GLShader::fromFiles(writeFile("valid.vert", kVertex), missing); });
+    EXPECT_NE(error.find("cannot read fragment shader '" + missing + "'"), std::string::npos)
+        << error;
 }
 
 TEST_F(GLShaderTest, NamesStageAndShader_WhenVertexDoesNotCompile) {
@@ -136,7 +141,8 @@ TEST_F(GLShaderTest, Throws_WhenSourceIsEmpty) {
 }
 
 TEST_F(GLShaderTest, NamesShader_WhenProgramDoesNotLink) {
-    const std::string error = errorOf([] { GLShader::fromMemory(kWritesVec2, kReadsFloat, "mismatch"); });
+    const std::string error =
+        errorOf([] { GLShader::fromMemory(kWritesVec2, kReadsFloat, "mismatch"); });
     EXPECT_NE(error.find("failed to link shader 'mismatch'"), std::string::npos) << error;
 }
 
@@ -191,7 +197,8 @@ TEST_F(GLShaderTest, ReportsMissingUniform_OnStderr) {
     const auto shader = GLShader::fromMemory(kVertex, kFragment, "uniforms");
     const StderrCapture stderrCapture;
     shader->setUniform("u_missing", 1.0f);
-    EXPECT_NE(stderrCapture.text().find("'u_missing' not found in shader 'uniforms'"), std::string::npos)
+    EXPECT_NE(stderrCapture.text().find("'u_missing' not found in shader 'uniforms'"),
+              std::string::npos)
         << stderrCapture.text();
 }
 
@@ -201,3 +208,5 @@ TEST_F(GLShaderTest, StaysQuiet_WhenTryingMissingUniform) {
     EXPECT_FALSE(shader->trySetUniform("u_missing", 1.0f));
     EXPECT_EQ(stderrCapture.text(), "");
 }
+
+} // namespace

@@ -22,8 +22,6 @@ Mat4 filled(const float start) {
     return matrix;
 }
 
-}
-
 TEST(Camera, KeepsAllThreeFields_WhenBuiltFromMatrices) {
     const Mat4 view = filled(1.0f);
     const Mat4 projection = filled(100.0f);
@@ -45,7 +43,8 @@ TEST(Camera, ViewMovesEyeToOrigin) {
 
 TEST(Camera, ViewPutsTargetOnNegativeZ) {
     const Camera camera = Camera::perspective(kEye, kTarget, kUp, 60.0f, 1.0f);
-    EXPECT_POINT_NEAR(transformPoint(camera.view, kTarget.x, kTarget.y, kTarget.z), 0.0f, 0.0f, -5.0f);
+    EXPECT_POINT_NEAR(transformPoint(camera.view, kTarget.x, kTarget.y, kTarget.z), 0.0f, 0.0f,
+                      -5.0f);
 }
 
 TEST(Camera, ViewKeepsUpPointingUp) {
@@ -74,7 +73,8 @@ TEST(Camera, ProjectionFovSetsVerticalExtent) {
     const float distance = 10.0f;
     const float halfHeight = distance * std::tan(fov * std::numbers::pi_v<float> / 360.0f);
     const Camera camera = Camera::perspective(kEye, kTarget, kUp, fov, 1.0f);
-    EXPECT_NEAR(transformPoint(camera.projection, 0.0f, halfHeight, -distance)[1], 1.0f, test::kTolerance);
+    EXPECT_NEAR(transformPoint(camera.projection, 0.0f, halfHeight, -distance)[1], 1.0f,
+                test::kTolerance);
 }
 
 TEST(Camera, ProjectionAspectWidensHorizontalExtent) {
@@ -82,7 +82,8 @@ TEST(Camera, ProjectionAspectWidensHorizontalExtent) {
     const float distance = 10.0f;
     const float halfHeight = distance * std::tan(fov * std::numbers::pi_v<float> / 360.0f);
     const Camera camera = Camera::perspective(kEye, kTarget, kUp, fov, 2.0f);
-    EXPECT_NEAR(transformPoint(camera.projection, 2.0f * halfHeight, 0.0f, -distance)[0], 1.0f, test::kTolerance);
+    EXPECT_NEAR(transformPoint(camera.projection, 2.0f * halfHeight, 0.0f, -distance)[0], 1.0f,
+                test::kTolerance);
 }
 
 TEST(Camera, UsesAspectOne_WhenAspectIsNotPositive) {
@@ -90,3 +91,5 @@ TEST(Camera, UsesAspectOne_WhenAspectIsNotPositive) {
     EXPECT_EQ(Camera::perspective(kEye, kTarget, kUp, 60.0f, 0.0f).projection, square.projection);
     EXPECT_EQ(Camera::perspective(kEye, kTarget, kUp, 60.0f, -2.0f).projection, square.projection);
 }
+
+} // namespace

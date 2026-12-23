@@ -4,6 +4,8 @@
 
 using namespace shimera;
 
+namespace {
+
 TEST(Context, CreateWithoutContext) {
     EXPECT_THROW(Context::create(), InitError);
 }
@@ -24,3 +26,5 @@ TEST_F(ContextTest, CreateContext) {
 TEST_F(ContextTest, RendererInfo) {
     EXPECT_EQ(Context::getRendererInfo().rfind("OpenGL ", 0), 0);
 }
+
+} // namespace

@@ -6,15 +6,15 @@
 
 using namespace shimera;
 
+namespace {
+
 class GLTextureTest : public ContextTest {
     protected:
         void SetUp() override {
             while (glGetError() != GL_NO_ERROR) {}
         }
 
-        static bool isAlive(const uint32_t handle) {
-            return glIsTexture(handle) == GL_TRUE;
-        }
+        static bool isAlive(const uint32_t handle) { return glIsTexture(handle) == GL_TRUE; }
 
         static GLint internalFormat(const GLTexture& texture) {
             const GLStateGuard guard;
@@ -82,6 +82,8 @@ TEST_F(GLTextureTest, TransfersOwnership_WhenMoveConstructed) {
         EXPECT_EQ(moved.getWidth(), 64);
         EXPECT_EQ(moved.getHeight(), 32);
         EXPECT_EQ(moved.getFormat(), GLTexture::Format::ColorHDR);
+        // GLTexture guarantees its moved-from state, which is what this test checks.
+        // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
         EXPECT_EQ(source.getHandle(), 0u);
         EXPECT_FALSE(source.owned());
         EXPECT_TRUE(isAlive(handle));
@@ -97,6 +99,8 @@ TEST_F(GLTextureTest, TransfersOwnership_WhenMoveAssigned) {
         GLTexture source(64, 32, GLTexture::Format::ColorHDR);
         handle = source.getHandle();
         target = std::move(source);
+        // GLTexture guarantees its moved-from state, which is what this test checks.
+        // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
         EXPECT_EQ(source.getHandle(), 0u);
         EXPECT_FALSE(source.owned());
     }
@@ -118,3 +122,5 @@ TEST_F(GLTextureTest, KeepsItsTexture_WhenMoveAssignedToItself) {
     EXPECT_EQ(texture.getHandle(), handle);
     EXPECT_TRUE(isAlive(handle));
 }
+
+} // namespace

@@ -14,30 +14,38 @@ namespace {
 
 constexpr int kFrames = 3;
 
-template <typename TMaterial>
+template<typename TMaterial>
 struct MaterialParameters;
 
-template <>
+template<>
 struct MaterialParameters<Fresnel> {
-    static constexpr const char* kName = "Fresnel";
-    static void minimum(Fresnel& material) {
-        material.withColor(Vec3(0.0f, 0.0f, 0.0f)).withPower(0.1f).withReflectance(0.0f).withIntensity(0.0f);
-    }
-    static void maximum(Fresnel& material) {
-        material.withColor(Vec3(1.0f, 1.0f, 1.0f)).withPower(10.0f).withReflectance(1.0f).withIntensity(5.0f);
-    }
+        static constexpr const char* kName = "Fresnel";
+        static void minimum(Fresnel& material) {
+            material.withColor(Vec3(0.0f, 0.0f, 0.0f))
+                .withPower(0.1f)
+                .withReflectance(0.0f)
+                .withIntensity(0.0f);
+        }
+        static void maximum(Fresnel& material) {
+            material.withColor(Vec3(1.0f, 1.0f, 1.0f))
+                .withPower(10.0f)
+                .withReflectance(1.0f)
+                .withIntensity(5.0f);
+        }
 };
 
 using AllMaterials = ::testing::Types<Fresnel>;
 
 struct MaterialNames {
-    template <typename TMaterial>
-    static std::string GetName(int) { return MaterialParameters<TMaterial>::kName; }
+        template<typename TMaterial>
+        // GoogleTest looks this name up, so it cannot follow the project's camelCase.
+        // NOLINTNEXTLINE(readability-identifier-naming)
+        static std::string GetName(int /*index*/) {
+            return MaterialParameters<TMaterial>::kName;
+        }
 };
 
-}
-
-template <typename TMaterial>
+template<typename TMaterial>
 class MaterialFunctionalTest : public ContextTest {
     protected:
         void SetUp() override {
@@ -46,9 +54,9 @@ class MaterialFunctionalTest : public ContextTest {
                 std::vector<float>{-0.5f, -0.5f, 0.0f, 0.5f, -0.5f, 0.0f, 0.0f, 0.5f, 0.0f},
                 std::vector<float>{0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
                 std::vector<unsigned int>{0, 1, 2});
-            m_camera = shimera::Camera::perspective(Vec3(0.0f, 0.0f, 3.0f), Vec3(0.0f, 0.0f, 0.0f),
-                                           Vec3(0.0f, 1.0f, 0.0f), 60.0f,
-                                           static_cast<float>(kWidth) / static_cast<float>(kHeight));
+            m_camera = shimera::Camera::perspective(
+                Vec3(0.0f, 0.0f, 3.0f), Vec3(0.0f, 0.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f), 60.0f,
+                static_cast<float>(kWidth) / static_cast<float>(kHeight));
             m_target = std::make_unique<GLFramebuffer>(kWidth, kHeight);
         }
 
@@ -58,7 +66,7 @@ class MaterialFunctionalTest : public ContextTest {
                 material.render(*m_mesh, m_camera);
         }
 
-        template <typename TConfigure>
+        template<typename TConfigure>
         void expectRendersCleanly(TConfigure configure) {
             TMaterial material;
             configure(material);
@@ -87,7 +95,8 @@ TYPED_TEST(MaterialFunctionalTest, FindsEveryUniform) {
     TypeParam material;
     const StderrCapture stderrCapture;
     this->renderFrames(material);
-    EXPECT_EQ(stderrCapture.text().find(test::kMissingUniform), std::string::npos) << stderrCapture.text();
+    EXPECT_EQ(stderrCapture.text().find(test::kMissingUniform), std::string::npos)
+        << stderrCapture.text();
 }
 
 TYPED_TEST(MaterialFunctionalTest, RendersWithoutGLError_AtDefaultParameters) {
@@ -95,16 +104,21 @@ TYPED_TEST(MaterialFunctionalTest, RendersWithoutGLError_AtDefaultParameters) {
 }
 
 TYPED_TEST(MaterialFunctionalTest, RendersWithoutGLError_AtMinimumParameters) {
-    this->expectRendersCleanly([](TypeParam& material) { MaterialParameters<TypeParam>::minimum(material); });
+    this->expectRendersCleanly(
+        [](TypeParam& material) { MaterialParameters<TypeParam>::minimum(material); });
 }
 
 TYPED_TEST(MaterialFunctionalTest, RendersWithoutGLError_AtMaximumParameters) {
-    this->expectRendersCleanly([](TypeParam& material) { MaterialParameters<TypeParam>::maximum(material); });
+    this->expectRendersCleanly(
+        [](TypeParam& material) { MaterialParameters<TypeParam>::maximum(material); });
 }
 
 TYPED_TEST(MaterialFunctionalTest, RendersWithoutGLError_WithEveryBlendMode) {
-    for (const auto blend : {shimera::Material::Blend::None, shimera::Material::Blend::Alpha,
-                             shimera::Material::Blend::Premultiplied, shimera::Material::Blend::Additive}) {
+    for (const auto blend :
+         {shimera::Material::Blend::None, shimera::Material::Blend::Alpha,
+          shimera::Material::Blend::Premultiplied, shimera::Material::Blend::Additive}) {
         this->expectRendersCleanly([blend](TypeParam& material) { material.setBlend(blend); });
     }
 }
+
+} // namespace

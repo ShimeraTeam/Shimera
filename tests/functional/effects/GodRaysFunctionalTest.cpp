@@ -7,6 +7,8 @@
 
 using namespace shimera;
 
+namespace {
+
 class GodRaysFunctionalTest : public ContextTest {
     protected:
         void SetUp() override {
@@ -36,8 +38,9 @@ TEST_F(GodRaysFunctionalTest, Throws_WhenShadowMapIsMissing) {
     EXPECT_THROW(pipeline.render(input, target, &depth), std::runtime_error);
 }
 
-class GodRaysDebugModeFunctionalTest : public GodRaysFunctionalTest,
-                                       public ::testing::WithParamInterface<shimera::GodRays::DebugMode> {};
+class GodRaysDebugModeFunctionalTest
+    : public GodRaysFunctionalTest,
+      public ::testing::WithParamInterface<shimera::GodRays::DebugMode> {};
 
 TEST_P(GodRaysDebugModeFunctionalTest, RendersWithoutGLError_WithEveryDebugMode) {
     EffectPipeline pipeline(kWidth, kHeight);
@@ -53,6 +56,12 @@ TEST_P(GodRaysDebugModeFunctionalTest, RendersWithoutGLError_WithEveryDebugMode)
     EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 }
 
+// The macro stores the values in a variable of its own, which cannot be made const here.
+// NOLINTNEXTLINE(misc-const-correctness)
 INSTANTIATE_TEST_SUITE_P(DebugModes, GodRaysDebugModeFunctionalTest,
-    ::testing::Values(shimera::GodRays::DebugMode::ShadowMap, shimera::GodRays::DebugMode::InScatter,
-                      shimera::GodRays::DebugMode::Transmittance, shimera::GodRays::DebugMode::LightSpace));
+                         ::testing::Values(shimera::GodRays::DebugMode::ShadowMap,
+                                           shimera::GodRays::DebugMode::InScatter,
+                                           shimera::GodRays::DebugMode::Transmittance,
+                                           shimera::GodRays::DebugMode::LightSpace));
+
+} // namespace

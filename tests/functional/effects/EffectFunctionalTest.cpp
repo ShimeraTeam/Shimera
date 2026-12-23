@@ -13,16 +13,15 @@ using shimera::test::StderrCapture;
 
 namespace {
 
-using AllEffects = test::TypeList<
-    shimera::AtmosphericScattering, shimera::Bloom, shimera::Brightness, shimera::ChromaticAberration,
-    shimera::ColorTint, shimera::Contrast, shimera::Distortion, shimera::GaussianBlur, shimera::GodRays,
-    shimera::Pixelisation, shimera::Saturation, shimera::Tonemap, shimera::Vignette>;
+using AllEffects =
+    test::TypeList<shimera::AtmosphericScattering, shimera::Bloom, shimera::Brightness,
+                   shimera::ChromaticAberration, shimera::ColorTint, shimera::Contrast,
+                   shimera::Distortion, shimera::GaussianBlur, shimera::GodRays,
+                   shimera::Pixelisation, shimera::Saturation, shimera::Tonemap, shimera::Vignette>;
 
 constexpr int kFrames = 3;
 
-}
-
-template <typename TEffect>
+template<typename TEffect>
 class EffectFunctionalTest : public ContextTest {
     protected:
         void SetUp() override {
@@ -30,13 +29,13 @@ class EffectFunctionalTest : public ContextTest {
         }
 
         // The depth is given to every effect, only those that need it read it.
-        static void renderFrames(EffectPipeline& pipeline, const GLTexture& input, GLFramebuffer& target,
-                                 const GLTexture& depth) {
+        static void renderFrames(EffectPipeline& pipeline, const GLTexture& input,
+                                 GLFramebuffer& target, const GLTexture& depth) {
             for (int frame = 0; frame < kFrames; ++frame)
                 pipeline.render(input, target, &depth);
         }
 
-        template <typename TConfigure>
+        template<typename TConfigure>
         void expectRendersCleanly(TConfigure configure) {
             EffectPipeline pipeline(kWidth, kHeight);
             pipeline.add<TEffect>();
@@ -74,7 +73,8 @@ TYPED_TEST(EffectFunctionalTest, FindsEveryUniform) {
 
     const StderrCapture stderrCapture;
     pipeline.render(input, target, &depth);
-    EXPECT_EQ(stderrCapture.text().find(test::kMissingUniform), std::string::npos) << stderrCapture.text();
+    EXPECT_EQ(stderrCapture.text().find(test::kMissingUniform), std::string::npos)
+        << stderrCapture.text();
 }
 
 TYPED_TEST(EffectFunctionalTest, RendersWithoutGLError_AtDefaultParameters) {
@@ -118,13 +118,14 @@ TYPED_TEST(EffectFunctionalTest, SurvivesResize_BetweenFrames) {
 
 class EffectChainFunctionalTest : public ContextTest {
     protected:
-        template <typename... TEffects>
-        static void addAll(EffectPipeline& pipeline, test::TypeList<TEffects...>) {
+        template<typename... TEffects>
+        static void addAll(EffectPipeline& pipeline, test::TypeList<TEffects...> /*effects*/) {
             (pipeline.add<TEffects>(), ...);
         }
 
-        template <typename... TEffects>
-        static void giveAllInputs(EffectPipeline& pipeline, const GLTexture& depth, test::TypeList<TEffects...>) {
+        template<typename... TEffects>
+        static void giveAllInputs(EffectPipeline& pipeline, const GLTexture& depth,
+                                  test::TypeList<TEffects...> /*effects*/) {
             (test::giveInputs(pipeline.get<TEffects>(), depth), ...);
         }
 
@@ -142,7 +143,8 @@ class EffectChainFunctionalTest : public ContextTest {
             for (int frame = 0; frame < kFrames; ++frame)
                 EXPECT_NO_THROW(pipeline.render(input, target, &depth));
             EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
-            EXPECT_EQ(stderrCapture.text().find(test::kMissingUniform), std::string::npos) << stderrCapture.text();
+            EXPECT_EQ(stderrCapture.text().find(test::kMissingUniform), std::string::npos)
+                << stderrCapture.text();
         }
 };
 
@@ -169,3 +171,5 @@ TEST(EffectList, CoversEveryPostProcessingShader) {
     EXPECT_EQ(effectShaders, AllEffects::size)
         << "a shader in " << shaders.string() << " has no entry in AllEffects, or the reverse";
 }
+
+} // namespace

@@ -4,7 +4,10 @@
 
 using namespace shimera;
 
-class TonemapFunctionalTest : public ContextTest, public ::testing::WithParamInterface<shimera::Tonemap::Operator> {};
+namespace {
+
+class TonemapFunctionalTest : public ContextTest,
+                              public ::testing::WithParamInterface<shimera::Tonemap::Operator> {};
 
 TEST_P(TonemapFunctionalTest, RendersWithoutGLError_WithEveryOperator) {
     while (glGetError() != GL_NO_ERROR) {}
@@ -17,6 +20,11 @@ TEST_P(TonemapFunctionalTest, RendersWithoutGLError_WithEveryOperator) {
     EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 }
 
+// The macro stores the values in a variable of its own, which cannot be made const here.
+// NOLINTNEXTLINE(misc-const-correctness)
 INSTANTIATE_TEST_SUITE_P(Operators, TonemapFunctionalTest,
-    ::testing::Values(shimera::Tonemap::Operator::None, shimera::Tonemap::Operator::Reinhard,
-                      shimera::Tonemap::Operator::Aces));
+                         ::testing::Values(shimera::Tonemap::Operator::None,
+                                           shimera::Tonemap::Operator::Reinhard,
+                                           shimera::Tonemap::Operator::Aces));
+
+} // namespace
