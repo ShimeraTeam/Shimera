@@ -26,5 +26,10 @@ gcovr --exclude-throw-branches --fail-under-line 85 \
       --filter 'src/hosts/' \
       --txt - --markdown-summary "$output/critical-path.md" "$output" || status=1
 
-{ echo; echo "### Critical path"; echo; cat "$output/critical-path.md"; } >> "$output/summary.md"
+{
+    echo
+    sed -e '/^# GCC Code Coverage Report/d' \
+        -e 's/Overall coverage/Critical path coverage/' \
+        "$output/critical-path.md"
+} >> "$output/summary.md"
 exit $status
