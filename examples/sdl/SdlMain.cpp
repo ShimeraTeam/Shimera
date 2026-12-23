@@ -250,7 +250,7 @@ void SdlMain::drawSphere() {
     m_fresnel->render(*m_sphere, pixelCamera(width, height, m_fresnel->getTransform().position));
 }
 
-int main(int, char**) {
+int main(int /*argc*/, char** /*argv*/) {
     SdlMain example;
     if (!example.init("Shimera - SDL3 2D example", kWindowWidth, kWindowHeight))
         return 1;

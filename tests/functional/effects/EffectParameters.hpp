@@ -74,14 +74,14 @@ struct EffectParameters<AtmosphericScattering> {
 template<>
 struct EffectParameters<Bloom> {
         static constexpr const char* kName = "Bloom";
-        static void minimum(Bloom& fx, int, int) {
+        static void minimum(Bloom& fx, int /*width*/, int /*height*/) {
             fx.withThreshold(0.0f)
                 .withKnee(0.0f)
                 .withIntensity(0.0f)
                 .withBlurSigma(1.0f)
                 .withBlurSamples(5);
         }
-        static void maximum(Bloom& fx, int, int) {
+        static void maximum(Bloom& fx, int /*width*/, int /*height*/) {
             fx.withThreshold(1.0f)
                 .withKnee(0.5f)
                 .withIntensity(3.0f)
@@ -93,17 +93,21 @@ struct EffectParameters<Bloom> {
 template<>
 struct EffectParameters<Brightness> {
         static constexpr const char* kName = "Brightness";
-        static void minimum(Brightness& fx, int, int) { fx.withStrength(-1.0f); }
-        static void maximum(Brightness& fx, int, int) { fx.withStrength(1.0f); }
+        static void minimum(Brightness& fx, int /*width*/, int /*height*/) {
+            fx.withStrength(-1.0f);
+        }
+        static void maximum(Brightness& fx, int /*width*/, int /*height*/) {
+            fx.withStrength(1.0f);
+        }
 };
 
 template<>
 struct EffectParameters<ChromaticAberration> {
         static constexpr const char* kName = "ChromaticAberration";
-        static void minimum(ChromaticAberration& fx, int, int) {
+        static void minimum(ChromaticAberration& fx, int /*width*/, int /*height*/) {
             fx.withStrength(0.0f).withRadius(false).withContrast(0.5f).withSamples(1);
         }
-        static void maximum(ChromaticAberration& fx, int, int) {
+        static void maximum(ChromaticAberration& fx, int /*width*/, int /*height*/) {
             fx.withStrength(1.0f).withRadius(true).withContrast(3.0f).withSamples(64);
         }
 };
@@ -111,25 +115,33 @@ struct EffectParameters<ChromaticAberration> {
 template<>
 struct EffectParameters<ColorTint> {
         static constexpr const char* kName = "ColorTint";
-        static void minimum(ColorTint& fx, int, int) { fx.withTint(Vec3(0.0f, 0.0f, 0.0f)); }
-        static void maximum(ColorTint& fx, int, int) { fx.withTint(Vec3(1.0f, 1.0f, 1.0f)); }
+        static void minimum(ColorTint& fx, int /*width*/, int /*height*/) {
+            fx.withTint(Vec3(0.0f, 0.0f, 0.0f));
+        }
+        static void maximum(ColorTint& fx, int /*width*/, int /*height*/) {
+            fx.withTint(Vec3(1.0f, 1.0f, 1.0f));
+        }
 };
 
 template<>
 struct EffectParameters<Contrast> {
         static constexpr const char* kName = "Contrast";
-        static void minimum(Contrast& fx, int, int) { fx.withContrastFactor(0.0f); }
-        static void maximum(Contrast& fx, int, int) { fx.withContrastFactor(2.0f); }
+        static void minimum(Contrast& fx, int /*width*/, int /*height*/) {
+            fx.withContrastFactor(0.0f);
+        }
+        static void maximum(Contrast& fx, int /*width*/, int /*height*/) {
+            fx.withContrastFactor(2.0f);
+        }
 };
 
 template<>
 struct EffectParameters<Distortion> {
         static constexpr const char* kName = "Distortion";
-        static void minimum(Distortion& fx, int, int) {
+        static void minimum(Distortion& fx, int /*width*/, int /*height*/) {
             fx.withTime(0.0f).withNoiseScale(0.1f).withDistortionStrength(0.0f).withTimeScale(
                 0.01f);
         }
-        static void maximum(Distortion& fx, int, int) {
+        static void maximum(Distortion& fx, int /*width*/, int /*height*/) {
             fx.withTime(3600.0f).withNoiseScale(10.0f).withDistortionStrength(0.5f).withTimeScale(
                 1.0f);
         }
@@ -151,7 +163,7 @@ struct EffectParameters<GaussianBlur> {
 template<>
 struct EffectParameters<GodRays> {
         static constexpr const char* kName = "GodRays";
-        static void minimum(GodRays& fx, int, int) {
+        static void minimum(GodRays& fx, int /*width*/, int /*height*/) {
             fx.withLightColor(Vec3(0.0f))
                 .withIntensity(0.0f)
                 .withDensity(0.0f)
@@ -170,7 +182,7 @@ struct EffectParameters<GodRays> {
                               .blur = false,
                               .blurRadius = 1});
         }
-        static void maximum(GodRays& fx, int, int) {
+        static void maximum(GodRays& fx, int /*width*/, int /*height*/) {
             fx.withLightColor(Vec3(20.0f))
                 .withIntensity(10.0f)
                 .withDensity(1.0f)
@@ -211,17 +223,21 @@ struct EffectParameters<Pixelisation> {
 template<>
 struct EffectParameters<Saturation> {
         static constexpr const char* kName = "Saturation";
-        static void minimum(Saturation& fx, int, int) { fx.withSaturationFactor(0.0f); }
-        static void maximum(Saturation& fx, int, int) { fx.withSaturationFactor(2.0f); }
+        static void minimum(Saturation& fx, int /*width*/, int /*height*/) {
+            fx.withSaturationFactor(0.0f);
+        }
+        static void maximum(Saturation& fx, int /*width*/, int /*height*/) {
+            fx.withSaturationFactor(2.0f);
+        }
 };
 
 template<>
 struct EffectParameters<Tonemap> {
         static constexpr const char* kName = "Tonemap";
-        static void minimum(Tonemap& fx, int, int) {
+        static void minimum(Tonemap& fx, int /*width*/, int /*height*/) {
             fx.withExposure(0.0f).withOperator(Tonemap::Operator::None).withGammaEncode(false);
         }
-        static void maximum(Tonemap& fx, int, int) {
+        static void maximum(Tonemap& fx, int /*width*/, int /*height*/) {
             fx.withExposure(10.0f).withOperator(Tonemap::Operator::Aces).withGammaEncode(true);
         }
 };
@@ -229,14 +245,14 @@ struct EffectParameters<Tonemap> {
 template<>
 struct EffectParameters<Vignette> {
         static constexpr const char* kName = "Vignette";
-        static void minimum(Vignette& fx, int, int) {
+        static void minimum(Vignette& fx, int /*width*/, int /*height*/) {
             fx.withStrength(0.0f)
                 .withRadius(0.0f)
                 .withGap(0.0f)
                 .withColor(Vec4(0.0f, 0.0f, 0.0f, 0.0f))
                 .withRounded(false);
         }
-        static void maximum(Vignette& fx, int, int) {
+        static void maximum(Vignette& fx, int /*width*/, int /*height*/) {
             fx.withStrength(1.0f)
                 .withRadius(1.0f)
                 .withGap(1.0f)
@@ -246,7 +262,7 @@ struct EffectParameters<Vignette> {
 };
 
 template<typename TEffect>
-void giveInputs(TEffect&, const GLTexture&) {}
+void giveInputs(TEffect& /*fx*/, const GLTexture& /*shadowMap*/) {}
 
 inline void giveInputs(GodRays& fx, const GLTexture& shadowMap) {
     Mat4 projection = Mat4::identity();
