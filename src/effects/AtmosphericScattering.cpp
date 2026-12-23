@@ -76,21 +76,24 @@ std::string member(const std::string& base, const std::string& name) {
 
 } // namespace
 
-AtmosphericScattering::LutPass AtmosphericScattering::makeLut(const char* shader, const int width, const int height) {
+AtmosphericScattering::LutPass AtmosphericScattering::makeLut(const char* shader, const int width,
+                                                              const int height) {
     LutPass lut;
     lut.width = width;
     lut.height = height;
     lut.target = std::make_unique<GLFramebuffer>(width, height, GLFramebuffer::Depth::None,
                                                  GLTexture::Format::ColorHDR);
-    lut.pass = std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"),
-                                                 generatedShader(std::string("atmospheric_scattering/") + shader));
+    lut.pass = std::make_unique<GLPostProcessor>(
+        generatedShader("postprocess.vert"),
+        generatedShader(std::string("atmospheric_scattering/") + shader));
     return lut;
 }
 
 AtmosphericScattering::AtmosphericScattering(AtmosphereProfile profile)
     : m_profile(std::move(profile)) {
-    m_processor = std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"),
-                                                    generatedShader("atmospheric_scattering/composite.frag"));
+    m_processor =
+        std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"),
+                                          generatedShader("atmospheric_scattering/composite.frag"));
     m_transmittance = makeLut("transmittance.frag", kTransmittanceWidth, kTransmittanceHeight);
     m_multiScatter = makeLut("multiscatter.frag", kMultiScatterSize, kMultiScatterSize);
     m_skyView = makeLut("skyview.frag", kSkyViewWidth, kSkyViewHeight);
@@ -112,7 +115,6 @@ void AtmosphericScattering::render(const GLTexture& input, GLFramebuffer& target
         return;
     renderImpl(input, target.handle());
 }
-
 
 MediumComponent AtmosphericScattering::scaledComponent(const std::size_t index) const {
     MediumComponent c = m_profile.components[index];
@@ -153,12 +155,20 @@ std::vector<float> AtmosphericScattering::mediumSnapshot() const {
     snap.push_back(m_profile.groundAlbedo.z);
     snap.push_back(m_profile.heightScale);
     snap.push_back(static_cast<float>(m_quality.transmittanceSteps));
-    snap.push_back(static_cast<float>(m_quality.multiScatterDirections * 1000 + m_quality.multiScatterSteps));
+    snap.push_back(
+        static_cast<float>(m_quality.multiScatterDirections * 1000 + m_quality.multiScatterSteps));
     for (std::size_t i = 0; i < 4; ++i) {
         const MediumComponent c = scaledComponent(i);
-        for (const float v : {c.scattering.x, c.scattering.y, c.scattering.z,
-                              c.absorption.x, c.absorption.y, c.absorption.z,
-                              static_cast<float>(c.phase), c.anisotropy})
+        for (const float v : {
+                 c.scattering.x,
+                 c.scattering.y,
+                 c.scattering.z,
+                 c.absorption.x,
+                 c.absorption.y,
+                 c.absorption.z,
+                 static_cast<float>(c.phase),
+                 c.anisotropy,
+             })
             snap.push_back(v);
         for (const DensityLayer& l : c.density)
             for (const float v : {l.width, l.expTerm, l.expScale, l.linearTerm, l.constantTerm})
@@ -173,7 +183,8 @@ void AtmosphericScattering::computeFrame() {
 
     if (m_scaleMode == ScaleMode::Physical || m_scaleMode == ScaleMode::Sky) {
         f.kmPerUnit = static_cast<float>(1.0 / m_unitsPerKilometer);
-        f.topRadius = f.groundRadius + m_profile.atmosphereHeightKm * std::max(m_profile.heightScale, 1e-3f);
+        f.topRadius =
+            f.groundRadius + m_profile.atmosphereHeightKm * std::max(m_profile.heightScale, 1e-3f);
         f.mediumScale = 1.0f;
     } else {
         const double kmPerUnit = m_profile.groundRadiusKm / m_planetRadiusUnits;
@@ -196,15 +207,19 @@ void AtmosphericScattering::computeFrame() {
         f.inside = radius < f.topRadius;
     } else {
         // Camera relative to the planet, in doubles until it is small enough for floats.
-        const double dx = (static_cast<double>(m_camera.position.x) - m_planetCenter.x) * f.kmPerUnit;
-        const double dy = (static_cast<double>(m_camera.position.y) - m_planetCenter.y) * f.kmPerUnit;
-        const double dz = (static_cast<double>(m_camera.position.z) - m_planetCenter.z) * f.kmPerUnit;
+        const double dx =
+            (static_cast<double>(m_camera.position.x) - m_planetCenter.x) * f.kmPerUnit;
+        const double dy =
+            (static_cast<double>(m_camera.position.y) - m_planetCenter.y) * f.kmPerUnit;
+        const double dz =
+            (static_cast<double>(m_camera.position.z) - m_planetCenter.z) * f.kmPerUnit;
         f.cameraPosKm = {static_cast<float>(dx), static_cast<float>(dy), static_cast<float>(dz)};
         f.inside = std::sqrt(dx * dx + dy * dy + dz * dz) < f.topRadius;
     }
 
-    f.sunDirection = normalized(m_sunAngles ? directionFromAngles(m_sunAngles->first, m_sunAngles->second)
-                                            : m_sunDirection);
+    f.sunDirection =
+        normalized(m_sunAngles ? directionFromAngles(m_sunAngles->first, m_sunAngles->second)
+                               : m_sunDirection);
     f.invProjection = m_camera.projection.inverse();
 
     /* View -> world is the inverse view matrix. The planet frame is the world frame, so
@@ -247,28 +262,33 @@ void AtmosphericScattering::uploadAtmosphere(GLPostProcessor& pass) const {
     }
 
     const auto lutSize = [](const int w, const int h) {
-        return Vec4(static_cast<float>(w), static_cast<float>(h), 1.0f / static_cast<float>(w), 1.0f / static_cast<float>(h));
+        return Vec4(static_cast<float>(w), static_cast<float>(h), 1.0f / static_cast<float>(w),
+                    1.0f / static_cast<float>(h));
     };
-    pass.trySetUniform(member(a, "u_ap_transmittanceLutSize"), lutSize(kTransmittanceWidth, kTransmittanceHeight));
-    pass.trySetUniform(member(a, "u_ap_multiScatterLutSize"), lutSize(kMultiScatterSize, kMultiScatterSize));
+    pass.trySetUniform(member(a, "u_ap_transmittanceLutSize"),
+                       lutSize(kTransmittanceWidth, kTransmittanceHeight));
+    pass.trySetUniform(member(a, "u_ap_multiScatterLutSize"),
+                       lutSize(kMultiScatterSize, kMultiScatterSize));
     pass.trySetUniform(member(a, "u_ap_skyViewLutSize"), lutSize(kSkyViewWidth, kSkyViewHeight));
     // Aerial distance is authored in profile km, a rescaled planet shrinks it with the air.
-    pass.trySetUniform(member(a, "u_ap_aerial"), Vec4(static_cast<float>(kAerialSlices), static_cast<float>(kAerialTile),
-                                                 m_profile.aerialMaxDistanceKm / m_frame.mediumScale, 0.0f));
-    pass.trySetUniform(member(a, "u_ap_sunDisk"), Vec4(m_sunDiskIntensity, m_sunLimbDarkening, 0.0f, 0.0f));
+    pass.trySetUniform(member(a, "u_ap_aerial"),
+                       Vec4(static_cast<float>(kAerialSlices), static_cast<float>(kAerialTile),
+                            m_profile.aerialMaxDistanceKm / m_frame.mediumScale, 0.0f));
+    pass.trySetUniform(member(a, "u_ap_sunDisk"),
+                       Vec4(m_sunDiskIntensity, m_sunLimbDarkening, 0.0f, 0.0f));
 }
 
 void AtmosphericScattering::uploadView(GLPostProcessor& pass) const {
     const std::string v = "u_view";
     pass.trySetUniform(member(v, "u_vp_invProjection"), m_frame.invProjection);
     pass.trySetUniform(member(v, "u_vp_viewToPlanet"), m_frame.viewToPlanet);
-    pass.trySetUniform(member(v, "u_vp_depth"), Vec4(
-        m_depthConvention.range == DepthConvention::Range::NegOneToOne ? 0 : 1,
-        m_depthConvention.reversed ? 1 : 0,
-        m_depthConvention.flipY ? 1 : 0,
-        0));
-    pass.trySetUniform(member(v, "u_vp_scale"), Vec4(m_frame.kmPerUnit, std::max(m_aerialDistanceScale, 0.0f),
-                                                m_scaleMode == ScaleMode::Sky ? 1.0f : 0.0f, 0.0f));
+    pass.trySetUniform(member(v, "u_vp_depth"),
+                       Vec4(m_depthConvention.range == DepthConvention::Range::NegOneToOne ? 0 : 1,
+                            m_depthConvention.reversed ? 1 : 0, m_depthConvention.flipY ? 1 : 0,
+                            0));
+    pass.trySetUniform(member(v, "u_vp_scale"),
+                       Vec4(m_frame.kmPerUnit, std::max(m_aerialDistanceScale, 0.0f),
+                            m_scaleMode == ScaleMode::Sky ? 1.0f : 0.0f, 0.0f));
 }
 
 void AtmosphericScattering::updateUniforms() {
@@ -283,7 +303,8 @@ void AtmosphericScattering::updateUniforms() {
     m_processor->setUniform("u_jitter", m_quality.jitter ? 1 : 0);
     m_processor->setUniform("u_exposure", m_exposure);
     m_processor->setUniform("u_debugExposure", m_debugExposure);
-    m_processor->setUniform("u_virtualGround", m_virtualGround.value_or(m_scaleMode != ScaleMode::Sky) ? 1 : 0);
+    m_processor->setUniform("u_virtualGround",
+                            m_virtualGround.value_or(m_scaleMode != ScaleMode::Sky) ? 1 : 0);
 }
 
 void AtmosphericScattering::runLutPass(LutPass& lut, const GLTexture& dummyInput) {
@@ -313,7 +334,8 @@ void AtmosphericScattering::renderImpl(const GLTexture& input, const uint32_t ta
         uploadAtmosphere(*m_multiScatter.pass);
         m_multiScatter.pass->setUniform("u_directions", m_quality.multiScatterDirections);
         m_multiScatter.pass->setUniform("u_steps", m_quality.multiScatterSteps);
-        m_multiScatter.pass->addInputTexture("u_transmittanceLut", m_transmittance.target->color(), kUnitTransmittance);
+        m_multiScatter.pass->addInputTexture("u_transmittanceLut", m_transmittance.target->color(),
+                                             kUnitTransmittance);
         runLutPass(m_multiScatter, input);
     }
 
@@ -321,15 +343,19 @@ void AtmosphericScattering::renderImpl(const GLTexture& input, const uint32_t ta
     if (m_frame.inside && m_debugMode != DebugMode::Reference) {
         uploadAtmosphere(*m_skyView.pass);
         m_skyView.pass->setUniform("u_samples", m_quality.skyViewSamples);
-        m_skyView.pass->addInputTexture("u_transmittanceLut", m_transmittance.target->color(), kUnitTransmittance);
-        m_skyView.pass->addInputTexture("u_multiScatterLut", m_multiScatter.target->color(), kUnitMultiScatter);
+        m_skyView.pass->addInputTexture("u_transmittanceLut", m_transmittance.target->color(),
+                                        kUnitTransmittance);
+        m_skyView.pass->addInputTexture("u_multiScatterLut", m_multiScatter.target->color(),
+                                        kUnitMultiScatter);
         runLutPass(m_skyView, input);
 
         uploadAtmosphere(*m_aerial.pass);
         uploadView(*m_aerial.pass);
         m_aerial.pass->setUniform("u_samples", m_quality.aerialSamples);
-        m_aerial.pass->addInputTexture("u_transmittanceLut", m_transmittance.target->color(), kUnitTransmittance);
-        m_aerial.pass->addInputTexture("u_multiScatterLut", m_multiScatter.target->color(), kUnitMultiScatter);
+        m_aerial.pass->addInputTexture("u_transmittanceLut", m_transmittance.target->color(),
+                                       kUnitTransmittance);
+        m_aerial.pass->addInputTexture("u_multiScatterLut", m_multiScatter.target->color(),
+                                       kUnitMultiScatter);
         runLutPass(m_aerial, input);
     }
 
@@ -339,8 +365,10 @@ void AtmosphericScattering::renderImpl(const GLTexture& input, const uint32_t ta
 
     updateUniforms();
     m_processor->addInputTexture("u_depthTexture", *m_depth, kUnitDepth);
-    m_processor->addInputTexture("u_transmittanceLut", m_transmittance.target->color(), kUnitTransmittance);
-    m_processor->addInputTexture("u_multiScatterLut", m_multiScatter.target->color(), kUnitMultiScatter);
+    m_processor->addInputTexture("u_transmittanceLut", m_transmittance.target->color(),
+                                 kUnitTransmittance);
+    m_processor->addInputTexture("u_multiScatterLut", m_multiScatter.target->color(),
+                                 kUnitMultiScatter);
     m_processor->addInputTexture("u_skyViewLut", m_skyView.target->color(), kUnitSkyView);
     m_processor->addInputTexture("u_aerialLut", m_aerial.target->color(), kUnitAerial);
     m_processor->render(input);
@@ -351,12 +379,14 @@ AtmosphericScattering& AtmosphericScattering::withCamera(const Camera& camera) {
     return *this;
 }
 
-AtmosphericScattering& AtmosphericScattering::withDepthConvention(const DepthConvention convention) {
+AtmosphericScattering&
+AtmosphericScattering::withDepthConvention(const DepthConvention convention) {
     m_depthConvention = convention;
     return *this;
 }
 
-AtmosphericScattering& AtmosphericScattering::withPlanet(const Vec3<double> center, const double radius,
+AtmosphericScattering& AtmosphericScattering::withPlanet(const Vec3<double> center,
+                                                         const double radius,
                                                          const double atmosphereHeight) {
     m_scaleMode = ScaleMode::Normalized;
     m_planetCenter = center;
@@ -373,14 +403,16 @@ AtmosphericScattering& AtmosphericScattering::withPhysicalPlanet(const Vec3<doub
     return *this;
 }
 
-AtmosphericScattering& AtmosphericScattering::withSkyMode(const double seaLevel, const double unitsPerKilometer) {
+AtmosphericScattering& AtmosphericScattering::withSkyMode(const double seaLevel,
+                                                          const double unitsPerKilometer) {
     m_scaleMode = ScaleMode::Sky;
     m_seaLevel = seaLevel;
     m_unitsPerKilometer = unitsPerKilometer;
     return *this;
 }
 
-AtmosphericScattering& AtmosphericScattering::withWorldAxes(const Vec3<float> up, const Vec3<float> north) {
+AtmosphericScattering& AtmosphericScattering::withWorldAxes(const Vec3<float> up,
+                                                            const Vec3<float> north) {
     m_worldUp = up;
     m_worldNorth = north;
     if (m_sunAngles)
@@ -398,19 +430,23 @@ AtmosphericScattering& AtmosphericScattering::withVirtualGround(const bool visib
     return *this;
 }
 
-void AtmosphericScattering::worldBasis(Vec3<float>& up, Vec3<float>& north, Vec3<float>& east) const {
+void AtmosphericScattering::worldBasis(Vec3<float>& up, Vec3<float>& north,
+                                       Vec3<float>& east) const {
     up = normalized(m_worldUp);
     // Only the horizontal part of north counts, fall back on any horizontal direction.
     const float along = dot3(m_worldNorth, up);
-    north = {m_worldNorth.x - up.x * along, m_worldNorth.y - up.y * along, m_worldNorth.z - up.z * along};
+    north = {m_worldNorth.x - up.x * along, m_worldNorth.y - up.y * along,
+             m_worldNorth.z - up.z * along};
     if (dot3(north, north) < 1e-8f)
-        north = std::fabs(up.x) < 0.9f ? cross3(up, Vec3(1.0f, 0.0f, 0.0f)) : cross3(up, Vec3(0.0f, 0.0f, 1.0f));
+        north = std::fabs(up.x) < 0.9f ? cross3(up, Vec3(1.0f, 0.0f, 0.0f))
+                                       : cross3(up, Vec3(0.0f, 0.0f, 1.0f));
     north = normalized(north);
     // Compass order, looking down from above, east is a quarter turn clockwise from north.
     east = cross3(north, up);
 }
 
-Vec3<float> AtmosphericScattering::directionFromAngles(const float elevationDegrees, const float azimuthDegrees) const {
+Vec3<float> AtmosphericScattering::directionFromAngles(const float elevationDegrees,
+                                                       const float azimuthDegrees) const {
     Vec3<float> up{0.0f}, north{0.0f}, east{0.0f};
     worldBasis(up, north, east);
     const float el = elevationDegrees * kDegToRad;
@@ -419,8 +455,7 @@ Vec3<float> AtmosphericScattering::directionFromAngles(const float elevationDegr
     const float n = std::cos(az) * h;
     const float e = std::sin(az) * h;
     const float u = std::sin(el);
-    return {north.x * n + east.x * e + up.x * u,
-            north.y * n + east.y * e + up.y * u,
+    return {north.x * n + east.x * e + up.x * u, north.y * n + east.y * e + up.y * u,
             north.z * n + east.z * e + up.z * u};
 }
 
@@ -430,7 +465,8 @@ AtmosphericScattering& AtmosphericScattering::withSunDirection(const Vec3<float>
     return *this;
 }
 
-AtmosphericScattering& AtmosphericScattering::withSunAngles(const float elevationDegrees, const float azimuthDegrees) {
+AtmosphericScattering& AtmosphericScattering::withSunAngles(const float elevationDegrees,
+                                                            const float azimuthDegrees) {
     m_sunAngles = std::make_pair(elevationDegrees, azimuthDegrees);
     m_sunDirection = directionFromAngles(elevationDegrees, azimuthDegrees);
     return *this;
@@ -459,7 +495,8 @@ AtmosphericScattering& AtmosphericScattering::withSunIlluminance(const Vec3<floa
     return *this;
 }
 
-AtmosphericScattering& AtmosphericScattering::withSunDisk(const float angularRadiusDegrees, const float intensity,
+AtmosphericScattering& AtmosphericScattering::withSunDisk(const float angularRadiusDegrees,
+                                                          const float intensity,
                                                           const float limbDarkening) {
     m_sunAngularRadiusDeg = angularRadiusDegrees;
     m_sunDiskIntensity = intensity;

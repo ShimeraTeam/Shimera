@@ -64,21 +64,21 @@ class AtmosphericScattering final : public ShaderEffect<AtmosphericScattering> {
 
         // How the host's depth buffer is encoded. OpenGL defaults.
         struct DepthConvention {
-            enum class Range { NegOneToOne, ZeroToOne };
-            Range range = Range::NegOneToOne;
-            bool reversed = false;
-            bool flipY = false;
+                enum class Range { NegOneToOne, ZeroToOne };
+                Range range = Range::NegOneToOne;
+                bool reversed = false;
+                bool flipY = false;
         };
 
         struct Quality {
-            int transmittanceSteps = 40;
-            int multiScatterDirections = 64;
-            int multiScatterSteps = 20;
-            int skyViewSamples = 30;
-            int aerialSamples = 16;
-            int spaceSamples = 24; // per pixel, camera outside or geometry out of range
-            int referenceSamples = 128;
-            bool jitter = true;
+                int transmittanceSteps = 40;
+                int multiScatterDirections = 64;
+                int multiScatterSteps = 20;
+                int skyViewSamples = 30;
+                int aerialSamples = 16;
+                int spaceSamples = 24; // per pixel, camera outside or geometry out of range
+                int referenceSamples = 128;
+                bool jitter = true;
         };
 
         explicit AtmosphericScattering(AtmosphereProfile profile = AtmospherePresets::earth());
@@ -95,12 +95,14 @@ class AtmosphericScattering final : public ShaderEffect<AtmosphericScattering> {
         AtmosphericScattering& withDepthConvention(DepthConvention convention);
 
         // Normalized mode
-        AtmosphericScattering& withPlanet(Vec3<double> center, double radius, double atmosphereHeight);
+        AtmosphericScattering& withPlanet(Vec3<double> center, double radius,
+                                          double atmosphereHeight);
         // Physical mode
         AtmosphericScattering& withPhysicalPlanet(Vec3<double> center, double unitsPerKilometer);
 
         // Sky mode
-        AtmosphericScattering& withSkyMode(double seaLevel = 0.0, double unitsPerKilometer = 1000.0);
+        AtmosphericScattering& withSkyMode(double seaLevel = 0.0,
+                                           double unitsPerKilometer = 1000.0);
         // The world's up and north, for sky mode and withSunAngles.
         AtmosphericScattering& withWorldAxes(Vec3<float> up, Vec3<float> north);
         /* Haze is physical, so it only shows over kilometres. This multiplies the distance
@@ -146,30 +148,30 @@ class AtmosphericScattering final : public ShaderEffect<AtmosphericScattering> {
 
     private:
         struct LutPass {
-            std::unique_ptr<GLFramebuffer> target;
-            std::unique_ptr<GLPostProcessor> pass;
-            int width = 0;
-            int height = 0;
+                std::unique_ptr<GLFramebuffer> target;
+                std::unique_ptr<GLPostProcessor> pass;
+                int width = 0;
+                int height = 0;
         };
 
         // Everything derived from the public parameters, recomputed once per frame.
         struct Frame {
-            float groundRadius = 6360.0f; // km
-            float topRadius = 6460.0f; // km
-            float kmPerUnit = 1.0f;
-            float mediumScale = 1.0f; // Normalized mode, coefficient multiplier
-            Vec3<float> cameraPosKm{0.0f};
-            Vec3<float> sunDirection{0.0f, 1.0f, 0.0f};
-            Mat4 invProjection = Mat4::identity();
-            Mat4 viewToPlanet = Mat4::identity();
-            bool inside = false;
+                float groundRadius = 6360.0f; // km
+                float topRadius = 6460.0f;    // km
+                float kmPerUnit = 1.0f;
+                float mediumScale = 1.0f; // Normalized mode, coefficient multiplier
+                Vec3<float> cameraPosKm{0.0f};
+                Vec3<float> sunDirection{0.0f, 1.0f, 0.0f};
+                Mat4 invProjection = Mat4::identity();
+                Mat4 viewToPlanet = Mat4::identity();
+                bool inside = false;
         };
 
         void renderImpl(const GLTexture& input, uint32_t target);
         void computeFrame();
         void uploadAtmosphere(GLPostProcessor& pass) const;
         void uploadView(GLPostProcessor& pass) const;
-        void runLutPass(LutPass& lut, const GLTexture& dummyInput);
+        static void runLutPass(LutPass& lut, const GLTexture& dummyInput);
         [[nodiscard]] std::vector<float> mediumSnapshot() const;
         [[nodiscard]] MediumComponent scaledComponent(std::size_t index) const;
 
@@ -177,7 +179,8 @@ class AtmosphericScattering final : public ShaderEffect<AtmosphericScattering> {
 
         // Unit up, north (made perpendicular to up) and east of the world axes.
         void worldBasis(Vec3<float>& up, Vec3<float>& north, Vec3<float>& east) const;
-        [[nodiscard]] Vec3<float> directionFromAngles(float elevationDegrees, float azimuthDegrees) const;
+        [[nodiscard]] Vec3<float> directionFromAngles(float elevationDegrees,
+                                                      float azimuthDegrees) const;
 
         AtmosphereProfile m_profile;
         ScaleMode m_scaleMode = ScaleMode::Normalized;
@@ -218,4 +221,4 @@ class AtmosphericScattering final : public ShaderEffect<AtmosphericScattering> {
         std::vector<float> m_uploadedMedium; // what the medium LUTs were last built from
 };
 
-}
+} // namespace shimera

@@ -20,6 +20,7 @@
 #include <GL/glew.h>
 #include "GL/GLError.hpp"
 
+#include <array>
 #include <cstring>
 #include <string>
 #include <utility>
@@ -69,40 +70,44 @@ std::vector<UniformBlock> UniformBlock::discoverAll(const uint32_t program) {
         GLC(glUniformBlockBinding(program, index, block.m_bindingPoint));
 
         int memberCount = 0;
-        GLC(glGetActiveUniformBlockiv(program, index,
-            GL_UNIFORM_BLOCK_ACTIVE_UNIFORMS, &memberCount));
+        GLC(glGetActiveUniformBlockiv(program, index, GL_UNIFORM_BLOCK_ACTIVE_UNIFORMS,
+                                      &memberCount));
 
         if (memberCount > 0) {
             const auto count = static_cast<std::size_t>(memberCount);
             std::vector<int> signedIndices(count);
-            GLC(glGetActiveUniformBlockiv(program, index,
-                GL_UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES, signedIndices.data()));
+            GLC(glGetActiveUniformBlockiv(program, index, GL_UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES,
+                                          signedIndices.data()));
 
             const std::vector<unsigned int> indices(signedIndices.begin(), signedIndices.end());
             std::vector<int> offsets(count);
             std::vector<int> sizes(count);
             std::vector<int> arrayStrides(count);
-            GLC(glGetActiveUniformsiv(program, memberCount, indices.data(), GL_UNIFORM_OFFSET, offsets.data()));
-            GLC(glGetActiveUniformsiv(program, memberCount, indices.data(), GL_UNIFORM_SIZE, sizes.data()));
-            GLC(glGetActiveUniformsiv(program, memberCount, indices.data(), GL_UNIFORM_ARRAY_STRIDE, arrayStrides.data()));
+            GLC(glGetActiveUniformsiv(program, memberCount, indices.data(), GL_UNIFORM_OFFSET,
+                                      offsets.data()));
+            GLC(glGetActiveUniformsiv(program, memberCount, indices.data(), GL_UNIFORM_SIZE,
+                                      sizes.data()));
+            GLC(glGetActiveUniformsiv(program, memberCount, indices.data(), GL_UNIFORM_ARRAY_STRIDE,
+                                      arrayStrides.data()));
 
             for (std::size_t i = 0; i < count; ++i) {
-                char nameBuffer[512] = {};
+                std::array<char, 512> nameBuffer{};
                 int length = 0;
-                GLC(glGetActiveUniformName(program, indices[i],
-                    static_cast<int>(sizeof(nameBuffer)), &length, nameBuffer));
+                GLC(glGetActiveUniformName(program, indices[i], static_cast<int>(nameBuffer.size()),
+                                           &length, nameBuffer.data()));
 
                 const std::string memberName =
-                    normalizeName(std::string(nameBuffer, static_cast<std::size_t>(length)));
+                    normalizeName(std::string(nameBuffer.data(), static_cast<std::size_t>(length)));
 
                 /* Arrays of scalars, vectors or matrices are reported once, as "name[0]" with
                  * a size and a stride. Arrays of structs are already enumerated per element. */
                 const bool isArray = sizes[i] > 1 && memberName.size() > 3
-                    && memberName.compare(memberName.size() - 3, 3, "[0]") == 0;
+                                     && memberName.compare(memberName.size() - 3, 3, "[0]") == 0;
                 if (isArray) {
                     const std::string base = memberName.substr(0, memberName.size() - 3);
                     for (int element = 0; element < sizes[i]; ++element)
-                        block.m_offsets[base + "[" + std::to_string(element) + "]"] = offsets[i] + element * arrayStrides[i];
+                        block.m_offsets[base + "[" + std::to_string(element) + "]"] =
+                            offsets[i] + element * arrayStrides[i];
                 } else {
                     block.m_offsets[memberName] = offsets[i];
                 }
@@ -118,10 +123,8 @@ UniformBlock::~UniformBlock() {
 }
 
 UniformBlock::UniformBlock(UniformBlock&& other) noexcept
-    : m_buffer(std::exchange(other.m_buffer, 0)),
-      m_bindingPoint(other.m_bindingPoint),
-      m_data(std::move(other.m_data)),
-      m_dirty(other.m_dirty),
+    : m_buffer(std::exchange(other.m_buffer, 0)), m_bindingPoint(other.m_bindingPoint),
+      m_data(std::move(other.m_data)), m_dirty(other.m_dirty),
       m_offsets(std::move(other.m_offsets)) {}
 
 UniformBlock& UniformBlock::operator=(UniformBlock&& other) noexcept {
@@ -162,28 +165,28 @@ bool UniformBlock::write(const std::string& member, const UniformValue& value) {
         std::memcpy(destination, source, size);
         m_dirty = true;
     };
+    // The size comes from the elements, not sizeof(std::array), which the standard leaves open.
+    const auto storeAll = [&]<typename E, std::size_t N>(const std::array<E, N>& packed) {
+        store(packed.data(), N * sizeof(E));
+    };
 
-    std::visit([&]<typename T0>(T0&& val) {
-        using T = std::decay_t<T0>;
-        if constexpr (std::is_same_v<T, float> || std::is_same_v<T, int>) {
-            store(&val, sizeof(T));
-        } else if constexpr (std::is_same_v<T, Vec2<float>>) {
-            const float packed[2] = {val.x, val.y};
-            store(packed, sizeof(packed));
-        } else if constexpr (std::is_same_v<T, Vec3<float>>) {
-            const float packed[3] = {val.x, val.y, val.z};
-            store(packed, sizeof(packed));
-        } else if constexpr (std::is_same_v<T, Vec4<float>>) {
-            const float packed[4] = {val.x, val.y, val.z, val.w};
-            store(packed, sizeof(packed));
-        } else if constexpr (std::is_same_v<T, Vec4<int>>) {
-            const int packed[4] = {val.x, val.y, val.z, val.w};
-            store(packed, sizeof(packed));
-        } else if constexpr (std::is_same_v<T, Mat4>) {
-            // std140 gives a mat4 a 16-byte vector stride, so its 64 bytes are contiguous.
-            store(val.m, sizeof(val.m));
-        }
-    }, value);
+    std::visit(
+        [&]<typename T0>(T0&& val) {
+            using T = std::decay_t<T0>;
+            if constexpr (std::is_same_v<T, float> || std::is_same_v<T, int>) {
+                store(&val, sizeof(T));
+            } else if constexpr (std::is_same_v<T, Vec2<float>>) {
+                storeAll(std::array{val.x, val.y});
+            } else if constexpr (std::is_same_v<T, Vec3<float>>) {
+                storeAll(std::array{val.x, val.y, val.z});
+            } else if constexpr (std::is_same_v<T, Vec4<float>> || std::is_same_v<T, Vec4<int>>) {
+                storeAll(std::array{val.x, val.y, val.z, val.w});
+            } else if constexpr (std::is_same_v<T, Mat4>) {
+                // std140 gives a mat4 a 16-byte vector stride, so its 64 bytes are contiguous.
+                store(val.m, sizeof(val.m));
+            }
+        },
+        value);
 
     return true;
 }
@@ -196,8 +199,8 @@ void UniformBlock::bind() {
 
     if (m_dirty) {
         GLC(glBindBuffer(GL_UNIFORM_BUFFER, m_buffer));
-        GLC(glBufferSubData(GL_UNIFORM_BUFFER, 0,
-            static_cast<GLsizeiptr>(m_data.size()), m_data.data()));
+        GLC(glBufferSubData(GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>(m_data.size()),
+                            m_data.data()));
         m_dirty = false;
     }
 }

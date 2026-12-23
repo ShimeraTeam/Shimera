@@ -28,6 +28,11 @@ using shimera::GLFramebuffer;
 
 namespace {
 
+// GL's buffer bits are int macros: as GLbitfield, they combine without a signed operand.
+constexpr GLbitfield kColorBufferBit = GL_COLOR_BUFFER_BIT;
+constexpr GLbitfield kDepthBufferBit = GL_DEPTH_BUFFER_BIT;
+constexpr GLbitfield kStencilBufferBit = GL_STENCIL_BUFFER_BIT;
+
 std::string statusName(const GLenum status) {
     switch (status) {
         case GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT: return "INCOMPLETE_ATTACHMENT";
@@ -59,13 +64,14 @@ void shimera::clearDepth() {
     GLC(glGetBooleanv(GL_DEPTH_WRITEMASK, &depthMask));
 
     GLC(glDepthMask(GL_TRUE));
-    GLC(glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT));
+    GLC(glClear(kDepthBufferBit | kStencilBufferBit));
     GLC(glDepthMask(depthMask));
 }
 
 GLFramebuffer::GLFramebuffer(const int width, const int height, const bool samplableDepth,
                              const GLTexture::Format colorFormat)
-    : GLFramebuffer(width, height, samplableDepth ? Depth::Texture : Depth::Renderbuffer, colorFormat) {}
+    : GLFramebuffer(width, height, samplableDepth ? Depth::Texture : Depth::Renderbuffer,
+                    colorFormat) {}
 
 GLFramebuffer::GLFramebuffer(const int width, const int height, const Depth depth,
                              const GLTexture::Format colorFormat)
@@ -91,13 +97,13 @@ void GLFramebuffer::bind() const {
 
 void GLFramebuffer::clear(const Color color) {
     GLC(glClearColor(color.m_r, color.m_g, color.m_b, color.m_a));
-    GLC(glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT));
+    GLC(glClear(kColorBufferBit | kDepthBufferBit | kStencilBufferBit));
 }
 
 void GLFramebuffer::resize(const int width, const int height) {
     if (width <= 0 || height <= 0)
         throw std::runtime_error("shimera: framebuffer size must be positive, got "
-            + std::to_string(width) + "x" + std::to_string(height));
+                                 + std::to_string(width) + "x" + std::to_string(height));
 
     m_width = width;
     m_height = height;
@@ -112,21 +118,21 @@ void GLFramebuffer::resize(const int width, const int height) {
     GLC(glBindFramebuffer(GL_FRAMEBUFFER, m_fbo));
 
     m_color.emplace(width, height, m_colorFormat);
-    GLC(glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
-        GL_TEXTURE_2D, m_color->getHandle(), 0));
+    GLC(glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
+                               m_color->getHandle(), 0));
 
     if (m_depthMode == Depth::Texture) {
         m_depth.emplace(width, height, GLTexture::Format::Depth);
-        GLC(glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
-            GL_TEXTURE_2D, m_depth->getHandle(), 0));
+        GLC(glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D,
+                                   m_depth->getHandle(), 0));
     } else if (m_depthMode == Depth::Renderbuffer) {
         if (m_rbo == 0) {
             GLC(glGenRenderbuffers(1, &m_rbo));
         }
         GLC(glBindRenderbuffer(GL_RENDERBUFFER, m_rbo));
         GLC(glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height));
-        GLC(glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
-            GL_RENDERBUFFER, m_rbo));
+        GLC(glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER,
+                                      m_rbo));
     }
 
     const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
