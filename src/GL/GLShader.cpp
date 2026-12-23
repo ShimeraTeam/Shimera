@@ -134,7 +134,8 @@ GLShader::~GLShader() {
 }
 
 uint32_t GLShader::compile(const uint32_t stage, const std::string_view source, const std::string& name) {
-    GLC(const uint32_t id = glCreateShader(stage));
+    uint32_t id = 0;
+    GLC(id = glCreateShader(stage));
 
     const char* data = source.data();
     const auto length = static_cast<int>(source.size());
@@ -164,7 +165,8 @@ int GLShader::uniformLocation(const std::string& uniform) {
     if (const auto it = m_uniformCache.find(uniform); it != m_uniformCache.end()) {
         return it->second;
     }
-    GLC(const int location = glGetUniformLocation(m_program, uniform.c_str()));
+    int location = -1;
+    GLC(location = glGetUniformLocation(m_program, uniform.c_str()));
     m_uniformCache[uniform] = location;
     return location;
 }
