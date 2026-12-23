@@ -21,6 +21,8 @@ Checks: >
   -readability-braces-around-statements
 
 WarningsAsErrors: ''
+# The .inl files are included like headers, so checks must not take them for source files.
+HeaderFileExtensions: ['', h, hh, hpp, hxx, inl]
 HeaderFilterRegex: '.*[/\\]Shimera[/\\](include|src|tests|examples)[/\\].*'
 
 CheckOptions:
