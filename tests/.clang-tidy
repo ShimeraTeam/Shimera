@@ -1,0 +1,19 @@
+InheritParentConfig: true
+
+# Every GoogleTest TEST/TEST_F registers itself through a static object built before main(),
+# and EXPECT_NO_THROW expands to an if/else chain whose branches mix braces (no IgnoreMacros option).
+Checks: >
+  -bugprone-throwing-static-initialization,
+  -cert-err58-cpp,
+  -readability-inconsistent-ifelse-braces
+
+# GoogleTest's EXPECT_THROW expands to C++14-compatible ::type and ::value traits.
+CheckOptions:
+  - key: modernize-type-traits.IgnoreMacros
+    value: true
+  # Every EXPECT_THROW alone expands to a switch, an if, a try and two catches.
+  - key: readability-function-cognitive-complexity.IgnoreMacros
+    value: true
+  # TEST_P overrides the private testing::Test::TestBody as public (TEST and TEST_F keep it private).
+  - key: misc-override-with-different-visibility.IgnoredFunctions
+    value: '::testing::Test::TestBody'
