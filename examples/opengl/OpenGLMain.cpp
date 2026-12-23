@@ -29,6 +29,8 @@
 #include <cstddef>
 #include <iostream>
 #include <numbers>
+#include <optional>
+#include <stdexcept>
 
 namespace {
 
@@ -40,22 +42,23 @@ constexpr const char* kBackgroundPath = "res/imgs/pattern_checkerboard_gray.png"
 constexpr float kBackgroundTileSize = 24.0f;
 constexpr float kFloorHalfExtent = 400.0f;
 
-const glm::vec3 kClearColor{18.0f / 255.0f, 20.0f / 255.0f, 28.0f / 255.0f};
+constexpr glm::vec3 kClearColor{18.0f / 255.0f, 20.0f / 255.0f, 28.0f / 255.0f};
+// GL's buffer bits are int macros: as GLbitfield, they combine without a signed operand.
+constexpr GLbitfield kColorBufferBit = GL_COLOR_BUFFER_BIT;
+constexpr GLbitfield kDepthBufferBit = GL_DEPTH_BUFFER_BIT;
 
-const glm::vec3 kBoxSize{2.8f, 2.1f, 2.1f};
-const glm::vec3 kBoxPosition{-1.95f, 1.05f, 0.0f};
-const glm::vec3 kBoxColor{214.0f / 255.0f, 79.0f / 255.0f, 56.0f / 255.0f};
-const glm::vec3 kOutlineColor{1.0f, 236.0f / 255.0f, 214.0f / 255.0f};
+constexpr glm::vec3 kBoxSize{2.8f, 2.1f, 2.1f};
+constexpr glm::vec3 kBoxPosition{-1.95f, 1.05f, 0.0f};
+constexpr glm::vec3 kBoxColor{214.0f / 255.0f, 79.0f / 255.0f, 56.0f / 255.0f};
+constexpr glm::vec3 kOutlineColor{1.0f, 236.0f / 255.0f, 214.0f / 255.0f};
 
 constexpr float kSphereRadius = 1.15f;
-const glm::vec3 kSpherePosition{1.95f, 1.15f, 0.0f};
-const glm::vec3 kSphereColor{0.16f, 0.71f, 0.95f};
+constexpr glm::vec3 kSpherePosition{1.95f, 1.15f, 0.0f};
+constexpr glm::vec3 kSphereColor{0.16f, 0.71f, 0.95f};
 constexpr int kSphereSlices = 96;
 constexpr int kSphereStacks = 48;
 
-const glm::vec3 kLightDirection = glm::normalize(glm::vec3{-0.4f, -1.0f, -0.3f});
-
-const glm::vec3 kCameraTarget{0.0f, 1.0f, 0.0f};
+constexpr glm::vec3 kCameraTarget{0.0f, 1.0f, 0.0f};
 constexpr float kCameraHeight = 5.0f;
 constexpr float kCameraDistance = 9.0f;
 constexpr float kCameraOrbitSpeed = 0.3f; // radians per second
@@ -123,7 +126,8 @@ GLuint compileShader(const GLenum stage, const char* source) {
     std::array<char, 1024> log{};
     glGetShaderInfoLog(shader, static_cast<GLsizei>(log.size()), nullptr, log.data());
     std::cerr << (stage == GL_VERTEX_SHADER ? "Vertex" : "Fragment")
-              << " shader failed to compile:\n" << log.data() << '\n';
+              << " shader failed to compile:\n"
+              << log.data() << '\n';
     glDeleteShader(shader);
     return 0;
 }
@@ -141,6 +145,14 @@ shimera::Mat4 toShimera(const glm::mat4& matrix) {
 
 shimera::Vec3<float> toShimera(const glm::vec3& vector) {
     return {vector.x, vector.y, vector.z};
+}
+
+// What InitShimera() created. Throws if it was not called, rather than reading an empty optional.
+template<typename T>
+T& initialized(std::optional<T>& value) {
+    if (!value)
+        throw std::logic_error("InitShimera() must be called first");
+    return *value;
 }
 
 } // namespace
@@ -315,6 +327,7 @@ OpenGLMain::Mesh OpenGLMain::createMesh(const std::vector<Vertex>& vertices,
                  indices.data(), GL_STATIC_DRAW);
 
     glEnableVertexAttribArray(0);
+    // NOLINTBEGIN(performance-no-int-to-ptr)
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
                           reinterpret_cast<const void*>(offsetof(Vertex, position)));
     glEnableVertexAttribArray(1);
@@ -323,6 +336,7 @@ OpenGLMain::Mesh OpenGLMain::createMesh(const std::vector<Vertex>& vertices,
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex),
                           reinterpret_cast<const void*>(offsetof(Vertex, uv)));
+    // NOLINTEND(performance-no-int-to-ptr)
 
     // The VAO first
     glBindVertexArray(0);
@@ -349,19 +363,20 @@ OpenGLMain::Mesh OpenGLMain::createFloor() {
 
 OpenGLMain::Mesh OpenGLMain::createBox(const glm::vec3& size) {
     struct Face {
-        glm::vec3 normal;
-        glm::vec3 right;
-        glm::vec3 up;
+            glm::vec3 normal;
+            glm::vec3 right;
+            glm::vec3 up;
     };
-    constexpr std::array<Face, 6> faces{{
+    constexpr auto faces = std::to_array<Face>({
         {{1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f, 0.0f}},
         {{-1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {0.0f, 1.0f, 0.0f}},
         {{0.0f, 1.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}},
         {{0.0f, -1.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}},
         {{0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
         {{0.0f, 0.0f, -1.0f}, {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
-    }};
-    constexpr std::array<glm::vec2, 4> corners{{{-1.0f, -1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, 1.0f}}};
+    });
+    constexpr std::array<glm::vec2, 4> corners{
+        {{-1.0f, -1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, 1.0f}}};
     const glm::vec3 half = size * 0.5f;
 
     std::vector<Vertex> vertices;
@@ -369,7 +384,8 @@ OpenGLMain::Mesh OpenGLMain::createBox(const glm::vec3& size) {
     for (const Face& face : faces) {
         const auto base = static_cast<GLuint>(vertices.size());
         for (const glm::vec2& corner : corners) {
-            const glm::vec3 position = (face.normal + face.right * corner.x + face.up * corner.y) * half;
+            const glm::vec3 position =
+                (face.normal + face.right * corner.x + face.up * corner.y) * half;
             vertices.push_back({position, face.normal, (corner + 1.0f) * 0.5f});
         }
         indices.insert(indices.end(), {base, base + 1, base + 2, base, base + 2, base + 3});
@@ -382,14 +398,15 @@ OpenGLMain::Mesh OpenGLMain::createBoxEdges(const glm::vec3& size) {
     const glm::vec3 half = size * 0.5f;
 
     std::vector<Vertex> vertices;
-    for (int i = 0; i < 8; ++i) {
-        const glm::vec3 sign{(i & 1) ? 1.0f : -1.0f, (i & 2) ? 1.0f : -1.0f, (i & 4) ? 1.0f : -1.0f};
+    for (unsigned int i = 0; i < 8U; ++i) {
+        const glm::vec3 sign{(i & 1U) ? 1.0f : -1.0f, (i & 2U) ? 1.0f : -1.0f,
+                             (i & 4U) ? 1.0f : -1.0f};
         vertices.push_back({half * sign, glm::vec3{0.0f}, glm::vec2{0.0f}});
     }
 
     std::vector<GLuint> indices;
     for (GLuint corner = 0; corner < 8; ++corner) {
-        for (GLuint axis = 1; axis < 8; axis <<= 1) {
+        for (GLuint axis = 1; axis < 8; axis <<= 1U) {
             if ((corner & axis) == 0)
                 indices.insert(indices.end(), {corner, corner | axis});
         }
@@ -398,30 +415,34 @@ OpenGLMain::Mesh OpenGLMain::createBoxEdges(const glm::vec3& size) {
     return createMesh(vertices, indices, GL_LINES);
 }
 
-OpenGLMain::Geometry OpenGLMain::createSphere(const float radius, const int slices, const int stacks) {
+OpenGLMain::Geometry OpenGLMain::createSphere(const float radius, const int slices,
+                                              const int stacks) {
     constexpr float pi = std::numbers::pi_v<float>;
-    const auto vertexCount = static_cast<size_t>((slices + 1) * (stacks + 1));
+    const auto vertexCount = static_cast<size_t>(slices + 1) * static_cast<size_t>(stacks + 1);
 
     Geometry geometry;
     geometry.positions.reserve(vertexCount * 3);
     geometry.normals.reserve(vertexCount * 3);
     for (int stack = 0; stack <= stacks; ++stack) {
-        const float phi = pi * static_cast<float>(stack) / static_cast<float>(stacks); // 0 at the top pole
+        const float phi =
+            pi * static_cast<float>(stack) / static_cast<float>(stacks); // 0 at the top pole
         for (int slice = 0; slice <= slices; ++slice) {
             const float theta = 2.0f * pi * static_cast<float>(slice) / static_cast<float>(slices);
             const glm::vec3 normal{std::sin(phi) * std::cos(theta), std::cos(phi),
                                    std::sin(phi) * std::sin(theta)};
             const glm::vec3 position = normal * radius;
-            geometry.positions.insert(geometry.positions.end(), {position.x, position.y, position.z});
+            geometry.positions.insert(geometry.positions.end(),
+                                      {position.x, position.y, position.z});
             geometry.normals.insert(geometry.normals.end(), {normal.x, normal.y, normal.z});
         }
     }
 
-    geometry.indices.reserve(static_cast<size_t>(slices * stacks * 6));
+    geometry.indices.reserve(static_cast<size_t>(slices) * static_cast<size_t>(stacks) * 6);
     const auto row = static_cast<unsigned int>(slices + 1);
     for (int stack = 0; stack < stacks; ++stack) {
         for (int slice = 0; slice < slices; ++slice) {
-            const unsigned int a = static_cast<unsigned int>(stack) * row + static_cast<unsigned int>(slice);
+            const unsigned int a =
+                static_cast<unsigned int>(stack) * row + static_cast<unsigned int>(slice);
             const unsigned int b = a + row;
             geometry.indices.insert(geometry.indices.end(), {a, a + 1, b, a + 1, b + 1, b});
         }
@@ -447,7 +468,7 @@ void OpenGLMain::run() {
             glfwSetWindowShouldClose(m_window, GLFW_TRUE);
 
         const auto time = static_cast<float>(glfwGetTime());
-        m_fx->get<shimera::Distortion>().withTime(time * kDistortionSpeed);
+        initialized(m_fx).get<shimera::Distortion>().withTime(time * kDistortionSpeed);
 
         draw(time);
     }
@@ -461,15 +482,20 @@ void OpenGLMain::resize(const int width, const int height) {
     m_height = height;
     glViewport(0, 0, width, height);
 
+    // A GLFW callback, so no exception: before InitShimera() there is nothing to resize yet.
+    if (!m_scene || !m_fx)
+        return;
     m_scene->resize(width, height);
     m_fx->resize(width, height);
 }
 
 void OpenGLMain::draw(const float time) {
-    m_scene->begin();
+    auto& scene = initialized(m_scene);
+    auto& fx = initialized(m_fx);
+    scene.begin();
 
     glClearColor(kClearColor.r, kClearColor.g, kClearColor.b, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(kColorBufferBit | kDepthBufferBit);
 
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
@@ -479,6 +505,8 @@ void OpenGLMain::draw(const float time) {
     const glm::mat4 view = glm::lookAt(eye, kCameraTarget, glm::vec3{0.0f, 1.0f, 0.0f});
     const glm::mat4 projection = glm::perspective(glm::radians(kCameraFov), aspect, 0.1f, 1000.0f);
     const glm::mat4 viewProjection = projection * view;
+
+    const glm::vec3 kLightDirection = glm::normalize(glm::vec3{-0.4f, -1.0f, -0.3f});
 
     glUseProgram(m_program);
     glUniformMatrix4fv(m_uniforms.viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
@@ -497,16 +525,17 @@ void OpenGLMain::draw(const float time) {
     glUseProgram(0);
 
     // Drawn last, as it blends over what is behind it.
-    m_fresnel->render(*m_sphere, shimera::Camera::fromMatrices(toShimera(view), toShimera(projection),
-                                                                toShimera(eye)));
+    const shimera::Camera camera =
+        shimera::Camera::fromMatrices(toShimera(view), toShimera(projection), toShimera(eye));
+    initialized(m_fresnel).render(initialized(m_sphere), camera);
 
     // Must be done in OpenGL, else it will display a black screen.
     glDisable(GL_CULL_FACE);
     glDisable(GL_DEPTH_TEST);
 
-    m_scene->end();
+    scene.end();
 
-    m_fx->render(*m_scene);
+    fx.render(scene);
 
     glfwSwapBuffers(m_window);
 }
@@ -523,10 +552,14 @@ void OpenGLMain::drawMesh(const Mesh& mesh, const glm::vec3& position, const glm
 }
 
 int main() {
-    OpenGLMain example;
-    if (!example.init("Shimera - OpenGL 3D example", kWindowWidth, kWindowHeight))
+    try {
+        OpenGLMain example;
+        if (!example.init("Shimera - OpenGL 3D example", kWindowWidth, kWindowHeight))
+            return 1;
+        example.run();
+    } catch (const std::exception& e) {
+        std::cerr << "Exception: " << e.what() << '\n';
         return 1;
-
-    example.run();
+    }
     return 0;
 }
