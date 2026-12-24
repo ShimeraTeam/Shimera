@@ -29,6 +29,8 @@
 #include <exception>
 #include <iostream>
 #include <numbers>
+#include <optional>
+#include <stdexcept>
 #include <vector>
 
 namespace {
@@ -42,16 +44,16 @@ constexpr float kBackgroundScale = 0.75f;
 
 constexpr float kSquareSize = 240.0f;
 
-const sf::Vector2f kSphereCenter{670.0f, 275.0f};
+constexpr sf::Vector2f kSphereCenter{670.0f, 275.0f};
 constexpr float kSphereRadius = 115.0f;
-const shimera::Vec3<float> kSphereColor{1.0f, 1.0f, 0.0f};
+constexpr shimera::Vec3<float> kSphereColor{1.0f, 1.0f, 0.0f};
 constexpr int kSphereSlices = 96;
 constexpr int kSphereStacks = 48;
 
 struct Geometry {
-    std::vector<float> positions;
-    std::vector<float> normals;
-    std::vector<unsigned int> indices;
+        std::vector<float> positions;
+        std::vector<float> normals;
+        std::vector<unsigned int> indices;
 };
 
 Geometry createUnitSphere(const int slices, const int stacks) {
@@ -59,7 +61,8 @@ Geometry createUnitSphere(const int slices, const int stacks) {
 
     Geometry geometry;
     for (int stack = 0; stack <= stacks; ++stack) {
-        const float phi = pi * static_cast<float>(stack) / static_cast<float>(stacks); // 0 at the top pole
+        const float phi =
+            pi * static_cast<float>(stack) / static_cast<float>(stacks); // 0 at the top pole
         for (int slice = 0; slice <= slices; ++slice) {
             const float theta = 2.0f * pi * static_cast<float>(slice) / static_cast<float>(slices);
             const float x = std::sin(phi) * std::cos(theta);
@@ -73,7 +76,8 @@ Geometry createUnitSphere(const int slices, const int stacks) {
     const auto row = static_cast<unsigned int>(slices + 1);
     for (int stack = 0; stack < stacks; ++stack) {
         for (int slice = 0; slice < slices; ++slice) {
-            const unsigned int a = static_cast<unsigned int>(stack) * row + static_cast<unsigned int>(slice);
+            const unsigned int a =
+                static_cast<unsigned int>(stack) * row + static_cast<unsigned int>(slice);
             const unsigned int b = a + row;
             geometry.indices.insert(geometry.indices.end(), {a, a + 1, b, a + 1, b + 1, b});
         }
@@ -83,7 +87,8 @@ Geometry createUnitSphere(const int slices, const int stacks) {
 
 /* An orthographic camera in pixels (y up, origin bottom-left), so the sphere keeps the scale
  * of the 2D scene around it. */
-shimera::Camera pixelCamera(const float width, const float height, const shimera::Vec3<float>& center) {
+shimera::Camera pixelCamera(const float width, const float height,
+                            const shimera::Vec3<float>& center) {
     constexpr float halfDepth = 1000.0f; // z range is [-halfDepth, halfDepth]
 
     shimera::Mat4 projection{};
@@ -100,12 +105,19 @@ shimera::Camera pixelCamera(const float width, const float height, const shimera
     return shimera::Camera::fromMatrices(shimera::Mat4::identity(), projection, eye);
 }
 
+// What initShimera() created. Throws if it was not called, rather than reading an empty optional.
+template<typename T>
+T& initialized(std::optional<T>& value) {
+    if (!value)
+        throw std::logic_error("initShimera() must be called first");
+    return *value;
 }
+
+} // namespace
 
 SfmlMain::SfmlMain(const char* title, const unsigned int width, const unsigned int height)
     : m_window(sf::VideoMode({width, height}), title, sf::Style::Default),
-      m_background(kBackgroundPath),
-      m_backgroundSprite(m_background),
+      m_background(kBackgroundPath), m_backgroundSprite(m_background),
       m_square({kSquareSize, kSquareSize}) {
     m_window.setVerticalSyncEnabled(true);
 
@@ -166,20 +178,22 @@ void SfmlMain::handleEvents() {
 }
 
 void SfmlMain::draw() {
-    sf::RenderTexture& scene = *m_target->native<sf::RenderTexture>();
+    auto& target = initialized(m_target);
+    auto& pipeline = initialized(m_pipeline);
+    sf::RenderTexture& scene = *target.native<sf::RenderTexture>();
 
-    m_target->begin();
-        scene.clear(sf::Color::Black);
-        drawBackground(scene);
-        scene.draw(m_square);
-        // Raw GL between SFML draws: SFML draws immediately, so there is nothing to flush first.
-        drawSphere(scene.getSize());
-    m_target->end();
+    target.begin();
+    scene.clear(sf::Color::Black);
+    drawBackground(scene);
+    scene.draw(m_square);
+    // Raw GL between SFML draws: SFML draws immediately, so there is nothing to flush first.
+    drawSphere(scene.getSize());
+    target.end();
 
-    m_pipeline->get<shimera::Distortion>().withTime(m_clock.getElapsedTime().asSeconds());
+    pipeline.get<shimera::Distortion>().withTime(m_clock.getElapsedTime().asSeconds());
 
     m_window.clear(sf::Color::Black);
-    m_pipeline->render(*m_target);
+    pipeline.render(target);
     m_window.display();
 }
 
@@ -196,8 +210,9 @@ void SfmlMain::drawSphere(const sf::Vector2u size) {
 
     // SFML's y grows downwards, GL's upwards.
     const shimera::Vec3<float> center{kSphereCenter.x, height - kSphereCenter.y, 0.0f};
-    m_fresnel->getTransform().position = center;
-    m_fresnel->render(*m_sphere, pixelCamera(width, height, center));
+    auto& fresnel = initialized(m_fresnel);
+    fresnel.getTransform().position = center;
+    fresnel.render(initialized(m_sphere), pixelCamera(width, height, center));
 }
 
 int main() {

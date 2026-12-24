@@ -43,6 +43,8 @@ class RaylibTarget final : public IHostTarget {
         // A Camera sharing raylib's EXACT view and projection. Call inside BeginMode3D.
         [[nodiscard]] static Camera cameraFromRaylib(const Vec3<float>& eyePosition);
 
+        // Never empty: the constructor calls resize(), which fills it or throws.
+        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         [[nodiscard]] GLTexture& getColor() override { return *m_color; }
         [[nodiscard]] GLTexture* getDepth() override { return m_depth ? &*m_depth : nullptr; }
 

@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -40,7 +41,7 @@ namespace shimera {
 class Material {
     public:
         // How the shaded fragments combine with what is already there.
-        enum class Blend { None, Alpha, Premultiplied, Additive };
+        enum class Blend : std::uint8_t { None, Alpha, Premultiplied, Additive };
 
         virtual ~Material() = default;
 

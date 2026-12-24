@@ -15,8 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// The two scenes, the free camera, the shadow map pass, the Fresnel statue and the on-screen help of
-// the example.
+// The two scenes, the free camera, the shadow map pass, the Fresnel statue and the on-screen help
+// of the example.
 
 #include "RaylibMain.hpp"
 
@@ -24,9 +24,11 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iostream>
 #include <numeric>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -62,13 +64,13 @@ const Color kRoomFloor{28, 28, 28, 255};
 const Color kRoomBar{15, 15, 15, 255};
 const Color kRoomBlock{80, 80, 80, 255};
 
-const char* kDebugNames[] = {"off", "shadow map", "in-scatter", "transmittance", "light space"};
+constexpr std::array kDebugNames{"off", "shadow map", "in-scatter", "transmittance", "light space"};
 
 struct KeyHelp {
-    const char* keys;
-    const char* action;
+        const char* keys;
+        const char* action;
 };
-constexpr KeyHelp kKeys[] = {
+constexpr auto kKeys = std::to_array<KeyHelp>({
     {"Mouse", "look around"},
     {"Z/Q/S/D, A/E", "move, down / up (Shift = faster); W/A/S/D, Q/E on QWERTY"},
     {"M", "switch scene: temple / barred room"},
@@ -79,13 +81,14 @@ constexpr KeyHelp kKeys[] = {
     {"1..5", "debug: off, shadow map, in-scatter, transmittance, light space (top row or keypad)"},
     {"H", "hide / show this help"},
     {"Esc", "free the mouse, click in the window to capture it again"},
-};
+});
 
 // Prints the key list to the console.
 void printHelp() {
     std::cout << "Shimera - Raylib god rays example\n";
     for (const KeyHelp& key : kKeys)
-        std::cout << "  " << key.keys << std::string(19 - std::string(key.keys).size(), ' ') << key.action << "\n";
+        std::cout << "  " << key.keys << std::string(19 - std::string(key.keys).size(), ' ')
+                  << key.action << "\n";
 }
 
 // Draws the key list on a dark panel, readable over the bright sky as over the dark room.
@@ -93,7 +96,7 @@ void drawHelp(const int x, const int y) {
     constexpr int kFont = 18;
     constexpr int kLine = 21;
     constexpr int kGap = 16;
-    const int count = static_cast<int>(sizeof(kKeys) / sizeof(kKeys[0]));
+    const int count = static_cast<int>(kKeys.size());
     int keyWidth = 0;
     int actionWidth = 0;
     for (const KeyHelp& key : kKeys) {
@@ -104,8 +107,9 @@ void drawHelp(const int x, const int y) {
     const int width = actionColumn + actionWidth;
     DrawRectangle(x - 6, y - 4, width + 12, count * kLine + 6, Fade(BLACK, 0.55f));
     for (int i = 0; i < count; ++i) {
-        DrawText(kKeys[i].keys, x, y + i * kLine, kFont, YELLOW);
-        DrawText(kKeys[i].action, x + actionColumn, y + i * kLine, kFont, RAYWHITE);
+        const KeyHelp& key = kKeys[static_cast<std::size_t>(i)];
+        DrawText(key.keys, x, y + i * kLine, kFont, YELLOW);
+        DrawText(key.action, x + actionColumn, y + i * kLine, kFont, RAYWHITE);
     }
 }
 
@@ -116,7 +120,16 @@ shimera::Vec3<float> toShimera(const Vector3 v) {
 
 // A raylib color as a Shimera RGB in [0, 1].
 shimera::Vec3<float> toShimera(const Color c) {
-    return {static_cast<float>(c.r) / 255.0f, static_cast<float>(c.g) / 255.0f, static_cast<float>(c.b) / 255.0f};
+    return {static_cast<float>(c.r) / 255.0f, static_cast<float>(c.g) / 255.0f,
+            static_cast<float>(c.b) / 255.0f};
+}
+
+// What initShimera() created. Throws if it was not called, rather than reading an empty optional.
+template<typename T>
+T& initialized(std::optional<T>& value) {
+    if (!value)
+        throw std::logic_error("initShimera() must be called first");
+    return *value;
 }
 
 } // namespace
@@ -138,9 +151,9 @@ RaylibMain::RaylibMain(const char* title, const int width, const int height) {
 }
 
 // Both targets need samplable depth: the scene's stops the rays, the sun's is the shadow map.
-void RaylibMain::InitShimera() {
+void RaylibMain::initShimera() {
     m_context.emplace(shimera::Context::create());
-    std::cout << m_context->getRendererInfo() << std::endl;
+    std::cout << shimera::Context::getRendererInfo() << '\n';
 
     m_scene.emplace(GetScreenWidth(), GetScreenHeight(), true);
     m_shadow.emplace(kShadowSize, kShadowSize, true);
@@ -157,7 +170,8 @@ void RaylibMain::InitShimera() {
     const std::vector<float> normals(sphere.normals, sphere.normals + vertexCount * 3);
     std::vector<unsigned int> indices;
     if (sphere.indices != nullptr) {
-        indices.assign(sphere.indices, sphere.indices + static_cast<size_t>(sphere.triangleCount) * 3);
+        indices.assign(sphere.indices,
+                       sphere.indices + static_cast<size_t>(sphere.triangleCount) * 3);
     } else {
         // GenMeshSphere unrolls its triangles, every three vertices are one.
         indices.resize(vertexCount);
@@ -177,7 +191,7 @@ void RaylibMain::InitShimera() {
 // The room camera starts by the back wall, looking along the shafts towards the window.
 void RaylibMain::applyScene(const SceneId id) {
     m_sceneId = id;
-    auto& rays = m_fx->get<shimera::GodRays>();
+    auto& rays = initialized(m_fx).get<shimera::GodRays>();
     if (id == SceneId::Temple) {
         m_camera.position = Vector3{0.0f, 4.0f, 34.0f};
         m_camera.target = Vector3{0.0f, 7.0f, 0.0f};
@@ -223,8 +237,8 @@ RaylibMain::~RaylibMain() {
 void RaylibMain::run() {
     while (!WindowShouldClose()) {
         if (IsWindowResized()) {
-            m_scene->resize(GetScreenWidth(), GetScreenHeight());
-            m_fx->resize(GetScreenWidth(), GetScreenHeight());
+            initialized(m_scene).resize(GetScreenWidth(), GetScreenHeight());
+            initialized(m_fx).resize(GetScreenWidth(), GetScreenHeight());
         }
         update(GetFrameTime());
         draw();
@@ -242,10 +256,14 @@ void RaylibMain::update(const float dt) {
 void RaylibMain::updateSun(const float dt) {
     if (m_animateSun)
         m_sunAzimuth += kSunAnimationSpeed * dt;
-    if (IsKeyDown(KEY_I)) m_sunElevation += kSunSpeed * dt;
-    if (IsKeyDown(KEY_K)) m_sunElevation -= kSunSpeed * dt;
-    if (IsKeyDown(KEY_L)) m_sunAzimuth += kSunSpeed * dt;
-    if (IsKeyDown(KEY_J)) m_sunAzimuth -= kSunSpeed * dt;
+    if (IsKeyDown(KEY_I))
+        m_sunElevation += kSunSpeed * dt;
+    if (IsKeyDown(KEY_K))
+        m_sunElevation -= kSunSpeed * dt;
+    if (IsKeyDown(KEY_L))
+        m_sunAzimuth += kSunSpeed * dt;
+    if (IsKeyDown(KEY_J))
+        m_sunAzimuth -= kSunSpeed * dt;
     m_sunElevation = std::clamp(m_sunElevation, 2.0f, 89.0f);
     m_sunAzimuth = std::fmod(m_sunAzimuth + 360.0f, 360.0f);
 }
@@ -253,17 +271,22 @@ void RaylibMain::updateSun(const float dt) {
 // One-shot commands by typed character, and the 1-5 top row by position too: on AZERTY it
 // types symbols without Shift.
 void RaylibMain::handleEffectKeys() {
-    auto& rays = m_fx->get<shimera::GodRays>();
+    auto& rays = initialized(m_fx).get<shimera::GodRays>();
 
     for (int ch = GetCharPressed(); ch != 0; ch = GetCharPressed()) {
         switch (ch) {
-            case 'g': case 'G': m_godRays = !m_godRays; break;
-            case 'h': case 'H': m_showHelp = !m_showHelp; break;
-            case 't': case 'T': m_animateSun = !m_animateSun; break;
-            case 'm': case 'M':
+            case 'g':
+            case 'G': m_godRays = !m_godRays; break;
+            case 'h':
+            case 'H': m_showHelp = !m_showHelp; break;
+            case 't':
+            case 'T': m_animateSun = !m_animateSun; break;
+            case 'm':
+            case 'M':
                 applyScene(m_sceneId == SceneId::Temple ? SceneId::Room : SceneId::Temple);
                 break;
-            case '+': case '=': rays.withDensity(rays.getDensity() * kDensityStep); break;
+            case '+':
+            case '=': rays.withDensity(rays.getDensity() * kDensityStep); break;
             case '-': rays.withDensity(rays.getDensity() / kDensityStep); break;
             default:
                 if (ch >= '1' && ch <= '5')
@@ -272,8 +295,8 @@ void RaylibMain::handleEffectKeys() {
         }
     }
 
-    constexpr int kModeKeys[] = {KEY_ONE, KEY_TWO, KEY_THREE, KEY_FOUR, KEY_FIVE};
-    for (int mode = 0; mode < 5; ++mode) {
+    constexpr std::array kModeKeys{KEY_ONE, KEY_TWO, KEY_THREE, KEY_FOUR, KEY_FIVE};
+    for (std::size_t mode = 0; mode < kModeKeys.size(); ++mode) {
         if (IsKeyPressed(kModeKeys[mode]))
             rays.withDebugMode(static_cast<shimera::GodRays::DebugMode>(mode));
     }
@@ -297,7 +320,8 @@ void RaylibMain::updateFreeCam(const float dt) {
     const Vector3 up{0.0f, 1.0f, 0.0f};
     m_forward = Vector3RotateByAxisAngle(m_forward, up, -delta.x * kMouseSensitivity * DEG2RAD);
     const Vector3 right = Vector3Normalize(Vector3CrossProduct(m_forward, up));
-    const Vector3 pitched = Vector3RotateByAxisAngle(m_forward, right, -delta.y * kMouseSensitivity * DEG2RAD);
+    const Vector3 pitched =
+        Vector3RotateByAxisAngle(m_forward, right, -delta.y * kMouseSensitivity * DEG2RAD);
     if (std::fabs(pitched.y) < 0.98f)
         m_forward = Vector3Normalize(pitched);
 
@@ -306,13 +330,20 @@ void RaylibMain::updateFreeCam(const float dt) {
         speed *= 4.0f;
 
     Vector3 move{0.0f, 0.0f, 0.0f};
-    if (IsKeyDown(KEY_W)) move = Vector3Add(move, m_forward);
-    if (IsKeyDown(KEY_S)) move = Vector3Subtract(move, m_forward);
-    if (IsKeyDown(KEY_D)) move = Vector3Add(move, right);
-    if (IsKeyDown(KEY_A)) move = Vector3Subtract(move, right);
-    if (IsKeyDown(KEY_E)) move = Vector3Add(move, up);
-    if (IsKeyDown(KEY_Q)) move = Vector3Subtract(move, up);
-    m_camera.position = Vector3Add(m_camera.position, Vector3Scale(Vector3Normalize(move), speed * dt));
+    if (IsKeyDown(KEY_W))
+        move = Vector3Add(move, m_forward);
+    if (IsKeyDown(KEY_S))
+        move = Vector3Subtract(move, m_forward);
+    if (IsKeyDown(KEY_D))
+        move = Vector3Add(move, right);
+    if (IsKeyDown(KEY_A))
+        move = Vector3Subtract(move, right);
+    if (IsKeyDown(KEY_E))
+        move = Vector3Add(move, up);
+    if (IsKeyDown(KEY_Q))
+        move = Vector3Subtract(move, up);
+    m_camera.position =
+        Vector3Add(m_camera.position, Vector3Scale(Vector3Normalize(move), speed * dt));
     m_camera.target = Vector3Add(m_camera.position, m_forward);
 }
 
@@ -349,8 +380,10 @@ void RaylibMain::drawTemple() {
 // 12 wide, 16 deep, 6 high. The north wall (-Z) has a 6 by 3 window split by 5 bars.
 void RaylibMain::drawRoom() {
     constexpr float t = 0.4f;
-    DrawCubeV(Vector3{0.0f, -t / 2.0f, 0.0f}, Vector3{12.0f + 2.0f * t, t, 16.0f + 2.0f * t}, kRoomFloor);
-    DrawCubeV(Vector3{0.0f, 6.0f + t / 2.0f, 0.0f}, Vector3{12.0f + 2.0f * t, t, 16.0f + 2.0f * t}, kRoomWall);
+    DrawCubeV(Vector3{0.0f, -t / 2.0f, 0.0f}, Vector3{12.0f + 2.0f * t, t, 16.0f + 2.0f * t},
+              kRoomFloor);
+    DrawCubeV(Vector3{0.0f, 6.0f + t / 2.0f, 0.0f}, Vector3{12.0f + 2.0f * t, t, 16.0f + 2.0f * t},
+              kRoomWall);
     DrawCubeV(Vector3{-6.0f - t / 2.0f, 3.0f, 0.0f}, Vector3{t, 6.0f, 16.0f}, kRoomWall);
     DrawCubeV(Vector3{6.0f + t / 2.0f, 3.0f, 0.0f}, Vector3{t, 6.0f, 16.0f}, kRoomWall);
     DrawCubeV(Vector3{0.0f, 3.0f, 8.0f + t / 2.0f}, Vector3{12.0f, 6.0f, t}, kRoomWall);
@@ -361,7 +394,8 @@ void RaylibMain::drawRoom() {
     DrawCubeV(Vector3{0.0f, 1.0f, z}, Vector3{6.0f, 2.0f, t}, kRoomWall);
     DrawCubeV(Vector3{0.0f, 5.5f, z}, Vector3{6.0f, 1.0f, t}, kRoomWall);
     for (int i = 0; i < 5; ++i)
-        DrawCubeV(Vector3{-2.0f + static_cast<float>(i), 3.5f, z}, Vector3{0.25f, 3.0f, t}, kRoomBar);
+        DrawCubeV(Vector3{-2.0f + static_cast<float>(i), 3.5f, z}, Vector3{0.25f, 3.0f, t},
+                  kRoomBar);
 
     DrawCubeV(Vector3{-1.5f, 0.75f, -2.0f}, Vector3{1.5f, 1.5f, 1.5f}, kRoomBlock);
 }
@@ -384,36 +418,40 @@ shimera::Camera RaylibMain::drawShadowMap() {
     light.fovy = m_shadowFrame;
     light.projection = CAMERA_ORTHOGRAPHIC;
 
+    auto& shadow = initialized(m_shadow);
     rlSetClipPlanes(1.0, 2.0 * m_lightDistance);
-    m_shadow->begin();
-        ClearBackground(WHITE);
-        BeginMode3D(light);
-            drawWorld();
-            // On screen the statue is the Fresnel sphere, here raylib draws it so it casts its shadow.
-            if (m_sceneId == SceneId::Temple)
-                DrawSphereEx(kStatueCenter, kStatueRadius, kStatueRings, kStatueSlices, kStatue);
-            const shimera::Camera camera = shimera::RaylibTarget::cameraFromRaylib(toShimera(light.position));
-        EndMode3D();
-    m_shadow->end();
+    shadow.begin();
+    ClearBackground(WHITE);
+    BeginMode3D(light);
+    drawWorld();
+    // On screen the statue is the Fresnel sphere, here raylib draws it so it casts its shadow.
+    if (m_sceneId == SceneId::Temple)
+        DrawSphereEx(kStatueCenter, kStatueRadius, kStatueRings, kStatueSlices, kStatue);
+    const shimera::Camera camera =
+        shimera::RaylibTarget::cameraFromRaylib(toShimera(light.position));
+    EndMode3D();
+    shadow.end();
     return camera;
 }
 
 // The 2D sky leaves the depth at the far plane, so the rays see sky there.
 shimera::Camera RaylibMain::drawScene() {
+    auto& target = initialized(m_scene);
     rlSetClipPlanes(0.1, 500.0);
-    m_scene->begin();
-        ClearBackground(BLACK);
-        if (m_sceneId == SceneId::Temple)
-            DrawRectangleGradientV(0, 0, m_scene->getWidth(), m_scene->getHeight(), kSkyTop, kSkyHorizon);
-        else
-            DrawRectangle(0, 0, m_scene->getWidth(), m_scene->getHeight(), kRoomSky);
-        BeginMode3D(m_camera);
-            drawWorld();
-            const shimera::Camera camera = shimera::RaylibTarget::cameraFromRaylib(toShimera(m_camera.position));
-            if (m_sceneId == SceneId::Temple)
-                drawStatue(camera);
-        EndMode3D();
-    m_scene->end();
+    target.begin();
+    ClearBackground(BLACK);
+    if (m_sceneId == SceneId::Temple)
+        DrawRectangleGradientV(0, 0, target.getWidth(), target.getHeight(), kSkyTop, kSkyHorizon);
+    else
+        DrawRectangle(0, 0, target.getWidth(), target.getHeight(), kRoomSky);
+    BeginMode3D(m_camera);
+    drawWorld();
+    const shimera::Camera camera =
+        shimera::RaylibTarget::cameraFromRaylib(toShimera(m_camera.position));
+    if (m_sceneId == SceneId::Temple)
+        drawStatue(camera);
+    EndMode3D();
+    target.end();
     return camera;
 }
 
@@ -421,7 +459,7 @@ shimera::Camera RaylibMain::drawScene() {
 void RaylibMain::drawStatue(const shimera::Camera& camera) {
     // raylib batches its draws, flush them so the statue depth-tests against the temple.
     rlDrawRenderBatchActive();
-    m_statue->render(*m_statueMesh, camera);
+    initialized(m_statue).render(initialized(m_statueMesh), camera);
 }
 
 // Render textures are stored upside down for raylib, hence the negative height when the
@@ -430,26 +468,32 @@ void RaylibMain::draw() {
     const shimera::Camera lightCamera = drawShadowMap();
     const shimera::Camera camera = drawScene();
 
-    auto& rays = m_fx->get<shimera::GodRays>();
-    rays.withCamera(camera).withShadowMap(*m_shadow->getDepth(), lightCamera);
+    auto& fx = initialized(m_fx);
+    auto& target = initialized(m_scene);
+    auto& rays = fx.get<shimera::GodRays>();
+    rays.withCamera(camera).withShadowMap(*initialized(m_shadow).getDepth(), lightCamera);
 
     BeginDrawing();
-        ClearBackground(BLACK);
-        if (m_godRays) {
-            m_fx->render(*m_scene);
-        } else {
-            const RenderTexture2D& scene = *m_scene->native<RenderTexture2D>();
-            DrawTextureRec(scene.texture, Rectangle{0.0f, 0.0f, static_cast<float>(scene.texture.width),
-                           -static_cast<float>(scene.texture.height)}, Vector2{0.0f, 0.0f}, WHITE);
-        }
-        DrawFPS(10, 10);
-        DrawText(TextFormat("%s   god rays %s   debug: %s", m_sceneId == SceneId::Temple ? "temple" : "room",
-                            m_godRays ? "on" : "off", kDebugNames[static_cast<int>(rays.getDebugMode())]),
-                 10, 34, 20, RAYWHITE);
-        DrawText(TextFormat("sun %.0f / %.0f deg%s   density %.3f", m_sunElevation, m_sunAzimuth,
-                            m_animateSun ? " (animated)" : "", rays.getDensity()), 10, 58, 20, RAYWHITE);
-        if (m_showHelp)
-            drawHelp(10, 90);
+    ClearBackground(BLACK);
+    if (m_godRays) {
+        fx.render(target);
+    } else {
+        const RenderTexture2D& scene = *target.native<RenderTexture2D>();
+        const auto width = static_cast<float>(scene.texture.width);
+        const auto height = static_cast<float>(scene.texture.height);
+        DrawTextureRec(scene.texture, Rectangle{0.0f, 0.0f, width, -height}, Vector2{0.0f, 0.0f},
+                       WHITE);
+    }
+    DrawFPS(10, 10);
+    DrawText(TextFormat("%s   god rays %s   debug: %s",
+                        m_sceneId == SceneId::Temple ? "temple" : "room", m_godRays ? "on" : "off",
+                        kDebugNames.at(static_cast<std::size_t>(rays.getDebugMode()))),
+             10, 34, 20, RAYWHITE);
+    DrawText(TextFormat("sun %.0f / %.0f deg%s   density %.3f", m_sunElevation, m_sunAzimuth,
+                        m_animateSun ? " (animated)" : "", rays.getDensity()),
+             10, 58, 20, RAYWHITE);
+    if (m_showHelp)
+        drawHelp(10, 90);
     EndDrawing();
 }
 
@@ -457,7 +501,7 @@ void RaylibMain::draw() {
 int main() {
     try {
         RaylibMain example("Shimera - Raylib god rays example", kWindowWidth, kWindowHeight);
-        example.InitShimera();
+        example.initShimera();
         example.run();
     } catch (const std::exception& error) {
         TraceLog(LOG_ERROR, "%s", error.what());

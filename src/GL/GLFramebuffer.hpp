@@ -45,7 +45,7 @@ void clearDepth();
  */
 class GLFramebuffer {
     public:
-        enum class Depth { None, Renderbuffer, Texture };
+        enum class Depth : std::uint8_t { None, Renderbuffer, Texture };
 
         GLFramebuffer(int width, int height, bool samplableDepth = false,
                       GLTexture::Format colorFormat = GLTexture::Format::Color);
@@ -61,8 +61,11 @@ class GLFramebuffer {
         static void clear(Color color = Color::black());
         void resize(int width, int height);
 
+        // Never empty: the constructor calls resize(), which fills it or throws.
+        // NOLINTBEGIN(bugprone-unchecked-optional-access)
         [[nodiscard]] GLTexture& color() { return *m_color; }
         [[nodiscard]] const GLTexture& color() const { return *m_color; }
+        // NOLINTEND(bugprone-unchecked-optional-access)
         /* nullptr unless this framebuffer was built with samplableDepth.
         * could be a const method, but i'll wait the end of the POC before doing that */
         [[nodiscard]] GLTexture* depth() { return m_depth ? &*m_depth : nullptr; }

@@ -25,6 +25,7 @@
 #include <shimera.hpp>
 #include <hosts/RaylibTarget.hpp>
 
+#include <cstdint>
 #include <optional>
 
 // Owns the window, the two host targets and the pipeline, and runs the example's main loop.
@@ -41,13 +42,13 @@ public:
     RaylibMain& operator=(const RaylibMain&) = delete;
 
     // Creates the Shimera context, both targets and the pipeline with the god rays.
-    void InitShimera();
+    void initShimera();
     // The main loop, until the window is closed.
     void run();
 
 private:
     // The two scenes, switched with M.
-    enum class SceneId { Temple, Room };
+    enum class SceneId : std::uint8_t { Temple, Room };
 
     // Pillars under a roof of slabs, with slots for the sun to come through.
     static void drawTemple();

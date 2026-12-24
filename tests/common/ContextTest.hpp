@@ -7,7 +7,7 @@
 
 #include "shimera.hpp"
 
-#if defined(SHIMERA_HOST_GLFW)
+#ifdef SHIMERA_HOST_GLFW
     #include <GLFW/glfw3.h>
     #include "hosts/GlfwTarget.hpp"
 #elif defined(SHIMERA_HOST_SFML)
@@ -16,7 +16,7 @@
 #elif defined(SHIMERA_HOST_RAYLIB)
     #include <raylib.h>
     #include "hosts/RaylibTarget.hpp"
-    #if defined(__linux__)
+    #ifdef __linux__
         #include <sys/resource.h>
         #include <sys/wait.h>
         #include <unistd.h>
@@ -35,7 +35,7 @@ class ContextTest : public ::testing::Test {
         static constexpr int kHeight = 480;
 
         static void SetUpTestSuite() {
-#if defined(SHIMERA_HOST_GLFW)
+#ifdef SHIMERA_HOST_GLFW
             if (!glfwInit())
                 GTEST_FAIL() << "glfwInit failed";
             glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
@@ -73,7 +73,7 @@ class ContextTest : public ::testing::Test {
 
         static void TearDownTestSuite() {
             s_context.reset();
-#if defined(SHIMERA_HOST_GLFW)
+#ifdef SHIMERA_HOST_GLFW
             if (s_window != nullptr)
                 glfwDestroyWindow(s_window);
             s_window = nullptr;
@@ -95,7 +95,7 @@ class ContextTest : public ::testing::Test {
         }
 
         static std::unique_ptr<shimera::IHostTarget> makeHostTarget(const int width, const int height) {
-#if defined(SHIMERA_HOST_GLFW)
+#ifdef SHIMERA_HOST_GLFW
             return std::make_unique<shimera::GlfwTarget>(width, height);
 #elif defined(SHIMERA_HOST_SFML)
             return std::make_unique<shimera::SfmlTarget>(*s_window, width, height);
@@ -130,7 +130,7 @@ class ContextTest : public ::testing::Test {
 #endif
 
         static inline std::optional<shimera::Context> s_context;
-#if defined(SHIMERA_HOST_GLFW)
+#ifdef SHIMERA_HOST_GLFW
         static inline GLFWwindow* s_window = nullptr;
 #elif defined(SHIMERA_HOST_SFML)
         static inline std::unique_ptr<sf::RenderWindow> s_window;

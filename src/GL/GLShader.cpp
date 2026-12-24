@@ -37,7 +37,7 @@ using shimera::GLShader;
 
 namespace {
 
-std::string stageName(const uint32_t stage) {
+std::string_view stageName(const uint32_t stage) {
     return stage == GL_VERTEX_SHADER ? "vertex" : "fragment";
 }
 
@@ -57,7 +57,7 @@ std::string infoLog(const uint32_t object, const bool isProgram) {
     } else {
         GLC(glGetShaderInfoLog(object, length, &length, buffer.data()));
     }
-    return std::string(buffer.data(), static_cast<size_t>(length));
+    return {buffer.data(), static_cast<size_t>(length)};
 }
 
 } // namespace
@@ -134,7 +134,8 @@ GLShader::~GLShader() {
 }
 
 uint32_t GLShader::compile(const uint32_t stage, const std::string_view source, const std::string& name) {
-    GLC(const uint32_t id = glCreateShader(stage));
+    uint32_t id = 0;
+    GLC(id = glCreateShader(stage));
 
     const char* data = source.data();
     const auto length = static_cast<int>(source.size());
@@ -146,8 +147,8 @@ uint32_t GLShader::compile(const uint32_t stage, const std::string_view source, 
     if (compiled == GL_FALSE) {
         const std::string log = infoLog(id, false);
         GLC(glDeleteShader(id));
-        throw std::runtime_error(
-            "shimera: failed to compile " + stageName(stage) + " shader '" + name + "':\n" + log);
+        throw std::runtime_error("shimera: failed to compile " + std::string(stageName(stage))
+                                 + " shader '" + name + "':\n" + log);
     }
     return id;
 }
@@ -164,7 +165,8 @@ int GLShader::uniformLocation(const std::string& uniform) {
     if (const auto it = m_uniformCache.find(uniform); it != m_uniformCache.end()) {
         return it->second;
     }
-    GLC(const int location = glGetUniformLocation(m_program, uniform.c_str()));
+    int location = -1;
+    GLC(location = glGetUniformLocation(m_program, uniform.c_str()));
     m_uniformCache[uniform] = location;
     return location;
 }

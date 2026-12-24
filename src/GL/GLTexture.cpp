@@ -26,7 +26,7 @@
 using shimera::GLTexture;
 
 GLTexture::GLTexture(const uint32_t handle, const int width, const int height) noexcept
-    : m_handle(handle), m_width(width), m_height(height), m_owned(false) {}
+    : m_handle(handle), m_width(width), m_height(height) {}
 
 GLTexture::GLTexture(const int width, const int height, const Format format)
     : m_width(width), m_height(height), m_owned(true), m_format(format) {

@@ -27,18 +27,19 @@
     #define SHIMERA_DEBUG_BREAK() __debugbreak()
 #elif defined(__GNUC__) || defined(__clang__)
     #include <csignal>
-    #define SHIMERA_DEBUG_BREAK() raise(SIGTRAP)
+    #define SHIMERA_DEBUG_BREAK() static_cast<void>(raise(SIGTRAP))
 #else
     #include <cstdlib>
     #define SHIMERA_DEBUG_BREAK() abort()
 #endif
 
 // Prefixed because the old names (ASSERT, DEBUG_BREAK) are unqualified macros in a header a user includes.
-#define SHIMERA_ASSERT(x) if (!(x)) SHIMERA_DEBUG_BREAK();
+#define SHIMERA_ASSERT(x) ((x) ? static_cast<void>(0) : SHIMERA_DEBUG_BREAK())
 
-#define GLC(x) ::shimera::clearGLErrors();\
-x;\
-SHIMERA_ASSERT(::shimera::logGLCall(#x, __FILE__, __LINE__));
+// A single expression, so an if without braces guards the whole call. x cannot declare a variable.
+#define GLC(x)                                                                                     \
+    (::shimera::clearGLErrors(), static_cast<void>(x),                                             \
+     SHIMERA_ASSERT(::shimera::logGLCall(#x, __FILE__, __LINE__)))
 
 namespace shimera {
 

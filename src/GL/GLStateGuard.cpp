@@ -85,8 +85,8 @@ void GLStateGuard::capture() {
     }
     GLC(glActiveTexture(static_cast<GLenum>(m_activeTexture)));
 
-    GLC(glGetIntegerv(GL_VIEWPORT, m_viewport));
-    GLC(glGetFloatv(GL_COLOR_CLEAR_VALUE, m_clearColor));
+    GLC(glGetIntegerv(GL_VIEWPORT, m_viewport.data()));
+    GLC(glGetFloatv(GL_COLOR_CLEAR_VALUE, m_clearColor.data()));
 }
 
 void GLStateGuard::restore() const {

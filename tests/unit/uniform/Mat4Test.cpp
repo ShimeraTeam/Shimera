@@ -13,8 +13,6 @@ Mat4 sequence() {
     return matrix;
 }
 
-}
-
 TEST(Mat4, IsEqual_WhenEveryValueMatches) {
     EXPECT_TRUE(sequence() == sequence());
 }
@@ -32,3 +30,5 @@ TEST(Mat4, IsZero_WhenValueInitialized) {
     for (const float value : matrix.m)
         EXPECT_EQ(value, 0.0f);
 }
+
+} // namespace

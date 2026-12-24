@@ -35,8 +35,6 @@ constexpr int kTintOffset = 16;
 constexpr int kTransformOffset = 32;
 constexpr std::size_t kBlockSize = 96;
 
-}
-
 class UniformBlockTest : public ContextTest {
     protected:
         void SetUp() override {
@@ -49,11 +47,12 @@ class UniformBlockTest : public ContextTest {
             glGetIntegeri_v(GL_UNIFORM_BUFFER_BINDING, block.bindingPoint(), &buffer);
             std::vector<uint8_t> bytes(block.byteSize());
             glBindBuffer(GL_UNIFORM_BUFFER, static_cast<GLuint>(buffer));
-            glGetBufferSubData(GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>(bytes.size()), bytes.data());
+            glGetBufferSubData(GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>(bytes.size()),
+                               bytes.data());
             return bytes;
         }
 
-        template <typename T>
+        template<typename T>
         static T read(const std::vector<uint8_t>& bytes, const int offset) {
             T value{};
             std::memcpy(&value, bytes.data() + offset, sizeof(T));
@@ -106,7 +105,8 @@ TEST_F(UniformBlockTest, UploadsEveryType_AtItsStd140Offset) {
     EXPECT_EQ(read<float>(bytes, kTintOffset), 0.1f);
     EXPECT_EQ(read<float>(bytes, kTintOffset + 12), 0.4f);
     for (int i = 0; i < 16; ++i)
-        EXPECT_EQ(read<float>(bytes, kTransformOffset + i * 4), static_cast<float>(i)) << "transform[" << i << "]";
+        EXPECT_EQ(read<float>(bytes, kTransformOffset + i * 4), static_cast<float>(i))
+            << "transform[" << i << "]";
     EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 }
 
@@ -146,3 +146,5 @@ TEST_F(UniformBlockTest, KeepsItsMembers_WhenMoved) {
     EXPECT_EQ(read<float>(gpuBytes(moved), kIntensityOffset), 0.25f);
     EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 }
+
+} // namespace

@@ -27,6 +27,8 @@
 #include <cmath>
 #include <iostream>
 #include <numbers>
+#include <optional>
+#include <stdexcept>
 #include <vector>
 
 namespace {
@@ -42,7 +44,7 @@ constexpr float kBackgroundScale = 0.75f;
 constexpr float kSphereCenterX = 670.0f;
 constexpr float kSphereCenterY = 275.0f;
 constexpr float kSphereRadius = 115.0f;
-const shimera::Vec3<float> kSphereColor{0.16f, 0.71f, 0.95f};
+constexpr shimera::Vec3<float> kSphereColor{0.16f, 0.71f, 0.95f};
 constexpr int kSphereSlices = 96;
 constexpr int kSphereStacks = 48;
 
@@ -98,6 +100,14 @@ shimera::Camera pixelCamera(const float width, const float height, const shimera
      * the Fresnel term that same direction everywhere. */
     const shimera::Vec3<float> eye{center.x, center.y, 1.0e5f};
     return shimera::Camera::fromMatrices(shimera::Mat4::identity(), projection, eye);
+}
+
+// What init() created. Throws if it was not called, rather than reading an empty optional.
+template<typename T>
+T& initialized(std::optional<T>& value) {
+    if (!value)
+        throw std::logic_error("init() must be called first");
+    return *value;
 }
 
 } // namespace
@@ -194,7 +204,8 @@ void SdlMain::run() {
                 resize(event.window.data1, event.window.data2);
         }
 
-        m_fx->get<shimera::Distortion>().withTime(static_cast<float>(SDL_GetTicks()) / 300);
+        initialized(m_fx).get<shimera::Distortion>().withTime(static_cast<float>(SDL_GetTicks())
+                                                              / 300);
 
         draw();
     }
@@ -204,12 +215,13 @@ void SdlMain::resize(const int width, const int height) {
     if (width <= 0 || height <= 0)
         return;
 
-    m_scene->resize(width, height);
-    m_fx->resize(width, height);
+    initialized(m_scene).resize(width, height);
+    initialized(m_fx).resize(width, height);
 }
 
 void SdlMain::draw() {
-    m_scene->begin();
+    auto& scene = initialized(m_scene);
+    scene.begin();
 
     SDL_SetRenderDrawColor(m_renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
     SDL_RenderClear(m_renderer);
@@ -218,9 +230,9 @@ void SdlMain::draw() {
     drawRectangle(SDL_FRect{140.0f, 170.0f, 280.0f, 210.0f});
     drawSphere();
 
-    m_scene->end();
+    scene.end();
 
-    m_fx->render(*m_scene);
+    initialized(m_fx).render(scene);
 
     SDL_RenderPresent(m_renderer);
 }
@@ -245,16 +257,25 @@ void SdlMain::drawRectangle(const SDL_FRect& rect) const {
 void SdlMain::drawSphere() {
     SDL_FlushRenderer(m_renderer);
 
-    const auto width = static_cast<float>(m_scene->getWidth());
-    const auto height = static_cast<float>(m_scene->getHeight());
-    m_fresnel->render(*m_sphere, pixelCamera(width, height, m_fresnel->getTransform().position));
+    const auto& scene = initialized(m_scene);
+    auto& fresnel = initialized(m_fresnel);
+    const auto width = static_cast<float>(scene.getWidth());
+    const auto height = static_cast<float>(scene.getHeight());
+    fresnel.render(initialized(m_sphere),
+                   pixelCamera(width, height, fresnel.getTransform().position));
 }
 
-int main(int, char**) {
-    SdlMain example;
-    if (!example.init("Shimera - SDL3 2D example", kWindowWidth, kWindowHeight))
-        return 1;
+int main(int /*argc*/, char** /*argv*/) {
+    try {
+        SdlMain example;
+        if (!example.init("Shimera - SDL3 2D example", kWindowWidth, kWindowHeight))
+            return 1;
 
-    example.run();
+        example.run();
+    } catch (const std::exception& error) {
+        SDL_Log("%s", error.what());
+        return 1;
+    }
+
     return 0;
 }

@@ -47,6 +47,8 @@ class SfmlTarget final : public IHostTarget {
         void begin() override;
         void end() override;
 
+        // Never empty: the constructor calls resize(), which fills it or throws.
+        // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
         [[nodiscard]] GLTexture& getColor() override { return *m_color; }
 
         void resize(int width, int height) override;

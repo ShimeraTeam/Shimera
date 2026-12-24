@@ -13,8 +13,6 @@ void expectColor(const Color& color, const float r, const float g, const float b
     EXPECT_FLOAT_EQ(color.m_a, a);
 }
 
-}
-
 TEST(Color, IsOpaqueBlack_WhenDefault) {
     expectColor(Color(), 0.0f, 0.0f, 0.0f, 1.0f);
 }
@@ -55,3 +53,5 @@ TEST(Color, HasTheExpectedValues_WhenNamed) {
 TEST(Color, DISABLED_ClampsToByteRange_WhenToRGBOutOfRange) {
     EXPECT_EQ(Color(1.5f, -0.5f, 2.0f, -1.0f).toRGB(), (Vec4<unsigned char>(255, 0, 255, 0)));
 }
+
+} // namespace

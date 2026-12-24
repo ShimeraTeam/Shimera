@@ -17,10 +17,10 @@
 
 #pragma once
 
-#if defined(SHIMERA_STATIC)
+#ifdef SHIMERA_STATIC
     #define EXPORT
 #elif defined(_WIN32)
-    #if defined(SHIMERA_EXPORTS)
+    #ifdef SHIMERA_EXPORTS
         #define EXPORT __declspec(dllexport)
     #else
         #define EXPORT __declspec(dllimport)

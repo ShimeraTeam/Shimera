@@ -30,7 +30,7 @@ class GLTexture {
     public:
         /* Color is RGBA8, the LDR default. ColorHDR is RGBA16F, for HDR pipelines and for
          * lookup tables that store physical quantities above 1.0 or far below 1/255. */
-        enum class Format { Color, ColorHDR, Depth };
+        enum class Format : std::uint8_t { Color, ColorHDR, Depth };
 
         /* adopt a texture someone else created (the host library), this is the most widely used method
          * Shimera never deletes it. This is the normal case. */

@@ -24,6 +24,7 @@
 #include <shimera.hpp>
 #include <hosts/GlfwTarget.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -69,7 +70,7 @@ private:
         std::vector<unsigned int> indices;
     };
 
-    enum class Shading : GLint { Lit = 0, Unlit = 1, Textured = 2 };
+    enum class Shading : std::uint8_t { Lit = 0, Unlit = 1, Textured = 2 };
 
     static Mesh createMesh(const std::vector<Vertex>& vertices, const std::vector<GLuint>& indices,
                            GLenum mode);
