@@ -83,11 +83,11 @@ class GLStateGuard {
         int m_activeTexture = 0;
         std::array<int, kTextureUnits> m_texture2D{};
         // rasterizer
-        int m_viewport[4] = {0, 0, 0, 0};
+        std::array<int, 4> m_viewport{};
         /* a good exemple of why adding target can break:
          * SDL's renderer caches the clear color and SKIPS glClearColor when it thinks
          * the value is already set, so ours leaking out turns the host's clears black. */
-        float m_clearColor[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+        std::array<float, 4> m_clearColor{};
 };
 
 }

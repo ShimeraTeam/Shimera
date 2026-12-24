@@ -266,10 +266,16 @@ void SdlMain::drawSphere() {
 }
 
 int main(int /*argc*/, char** /*argv*/) {
-    SdlMain example;
-    if (!example.init("Shimera - SDL3 2D example", kWindowWidth, kWindowHeight))
-        return 1;
+    try {
+        SdlMain example;
+        if (!example.init("Shimera - SDL3 2D example", kWindowWidth, kWindowHeight))
+            return 1;
 
-    example.run();
+        example.run();
+    } catch (const std::exception& error) {
+        SDL_Log("%s", error.what());
+        return 1;
+    }
+
     return 0;
 }

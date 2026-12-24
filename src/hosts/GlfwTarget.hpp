@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <array>
+
 #include "GL/GLFramebuffer.hpp"
 #include "hosts/IHostTarget.hpp"
 
@@ -50,7 +52,7 @@ class GlfwTarget final : public IHostTarget {
     private:
         GLFramebuffer m_framebuffer;
         uint32_t m_previousFramebuffer = 0;
-        int m_previousViewport[4] = {0, 0, 0, 0};
+        std::array<int, 4> m_previousViewport{};
 };
 
 }
