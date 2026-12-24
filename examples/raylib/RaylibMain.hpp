@@ -42,7 +42,7 @@ public:
     RaylibMain& operator=(const RaylibMain&) = delete;
 
     // Creates the Shimera context, both targets and the pipeline with the god rays.
-    void InitShimera();
+    void initShimera();
     // The main loop, until the window is closed.
     void run();
 

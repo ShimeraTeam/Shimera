@@ -105,11 +105,11 @@ shimera::Camera pixelCamera(const float width, const float height,
     return shimera::Camera::fromMatrices(shimera::Mat4::identity(), projection, eye);
 }
 
-// What InitShimera() created. Throws if it was not called, rather than reading an empty optional.
+// What initShimera() created. Throws if it was not called, rather than reading an empty optional.
 template<typename T>
 T& initialized(std::optional<T>& value) {
     if (!value)
-        throw std::logic_error("InitShimera() must be called first");
+        throw std::logic_error("initShimera() must be called first");
     return *value;
 }
 

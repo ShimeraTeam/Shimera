@@ -147,11 +147,11 @@ shimera::Vec3<float> toShimera(const glm::vec3& vector) {
     return {vector.x, vector.y, vector.z};
 }
 
-// What InitShimera() created. Throws if it was not called, rather than reading an empty optional.
+// What init() created. Throws if it was not called, rather than reading an empty optional.
 template<typename T>
 T& initialized(std::optional<T>& value) {
     if (!value)
-        throw std::logic_error("InitShimera() must be called first");
+        throw std::logic_error("init() must be called first");
     return *value;
 }
 
@@ -483,7 +483,7 @@ void OpenGLMain::resize(const int width, const int height) {
     m_height = height;
     glViewport(0, 0, width, height);
 
-    // A GLFW callback, so no exception: before InitShimera() there is nothing to resize yet.
+    // A GLFW callback, so no exception: before init() there is nothing to resize yet.
     if (!m_scene || !m_fx)
         return;
     m_scene->resize(width, height);

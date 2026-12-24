@@ -70,7 +70,7 @@ class EffectPipeline {
         template<typename TEffect>
         TEffect& get(const std::size_t index = 0) {
             std::size_t count = 0;
-            for (auto& fx : m_effects) {
+            for (const auto& fx : m_effects) {
                 if (auto* effect = dynamic_cast<TEffect*>(fx.get())) {
                     if (count == index)
                         return *effect;

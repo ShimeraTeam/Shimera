@@ -44,7 +44,7 @@ constexpr float kBackgroundScale = 0.75f;
 constexpr float kSphereCenterX = 670.0f;
 constexpr float kSphereCenterY = 275.0f;
 constexpr float kSphereRadius = 115.0f;
-const shimera::Vec3<float> kSphereColor{0.16f, 0.71f, 0.95f};
+constexpr shimera::Vec3<float> kSphereColor{0.16f, 0.71f, 0.95f};
 constexpr int kSphereSlices = 96;
 constexpr int kSphereStacks = 48;
 

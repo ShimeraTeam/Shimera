@@ -101,8 +101,7 @@ std::vector<UniformBlock> UniformBlock::discoverAll(const uint32_t program) {
 
                 /* Arrays of scalars, vectors or matrices are reported once, as "name[0]" with
                  * a size and a stride. Arrays of structs are already enumerated per element. */
-                const bool isArray = sizes[i] > 1 && memberName.size() > 3
-                                     && memberName.compare(memberName.size() - 3, 3, "[0]") == 0;
+                const bool isArray = sizes[i] > 1 && memberName.ends_with("[0]");
                 if (isArray) {
                     const std::string base = memberName.substr(0, memberName.size() - 3);
                     for (int element = 0; element < sizes[i]; ++element)
@@ -148,7 +147,7 @@ void UniformBlock::destroy() noexcept {
 }
 
 bool UniformBlock::holds(const std::string& member) const {
-    return m_offsets.find(member) != m_offsets.end();
+    return m_offsets.contains(member);
 }
 
 bool UniformBlock::write(const std::string& member, const UniformValue& value) {

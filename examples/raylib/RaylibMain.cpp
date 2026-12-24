@@ -124,11 +124,11 @@ shimera::Vec3<float> toShimera(const Color c) {
             static_cast<float>(c.b) / 255.0f};
 }
 
-// What InitShimera() created. Throws if it was not called, rather than reading an empty optional.
+// What initShimera() created. Throws if it was not called, rather than reading an empty optional.
 template<typename T>
 T& initialized(std::optional<T>& value) {
     if (!value)
-        throw std::logic_error("InitShimera() must be called first");
+        throw std::logic_error("initShimera() must be called first");
     return *value;
 }
 
@@ -151,9 +151,9 @@ RaylibMain::RaylibMain(const char* title, const int width, const int height) {
 }
 
 // Both targets need samplable depth: the scene's stops the rays, the sun's is the shadow map.
-void RaylibMain::InitShimera() {
+void RaylibMain::initShimera() {
     m_context.emplace(shimera::Context::create());
-    std::cout << m_context->getRendererInfo() << '\n';
+    std::cout << shimera::Context::getRendererInfo() << '\n';
 
     m_scene.emplace(GetScreenWidth(), GetScreenHeight(), true);
     m_shadow.emplace(kShadowSize, kShadowSize, true);
@@ -501,7 +501,7 @@ void RaylibMain::draw() {
 int main() {
     try {
         RaylibMain example("Shimera - Raylib god rays example", kWindowWidth, kWindowHeight);
-        example.InitShimera();
+        example.initShimera();
         example.run();
     } catch (const std::exception& error) {
         TraceLog(LOG_ERROR, "%s", error.what());

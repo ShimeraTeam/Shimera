@@ -89,8 +89,7 @@ AtmosphericScattering::LutPass AtmosphericScattering::makeLut(const char* shader
     return lut;
 }
 
-AtmosphericScattering::AtmosphericScattering(AtmosphereProfile profile)
-    : m_profile(std::move(profile)) {
+AtmosphericScattering::AtmosphericScattering(AtmosphereProfile profile) : m_profile(profile) {
     m_processor =
         std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"),
                                           generatedShader("atmospheric_scattering/composite.frag"));
