@@ -114,9 +114,12 @@ TYPED_TEST(MaterialFunctionalTest, RendersWithoutGLError_AtMaximumParameters) {
 }
 
 TYPED_TEST(MaterialFunctionalTest, RendersWithoutGLError_WithEveryBlendMode) {
-    for (const auto blend :
-         {shimera::Material::Blend::None, shimera::Material::Blend::Alpha,
-          shimera::Material::Blend::Premultiplied, shimera::Material::Blend::Additive}) {
+    for (const auto blend : {
+             shimera::Material::Blend::None,
+             shimera::Material::Blend::Alpha,
+             shimera::Material::Blend::Premultiplied,
+             shimera::Material::Blend::Additive,
+         }) {
         this->expectRendersCleanly([blend](TypeParam& material) { material.setBlend(blend); });
     }
 }

@@ -376,7 +376,8 @@ OpenGLMain::Mesh OpenGLMain::createBox(const glm::vec3& size) {
         {{0.0f, 0.0f, -1.0f}, {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
     });
     constexpr std::array<glm::vec2, 4> corners{
-        {{-1.0f, -1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, 1.0f}}};
+        {{-1.0f, -1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, 1.0f}},
+    };
     const glm::vec3 half = size * 0.5f;
 
     std::vector<Vertex> vertices;

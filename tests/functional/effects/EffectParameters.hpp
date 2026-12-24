@@ -37,14 +37,16 @@ struct EffectParameters<AtmosphericScattering> {
                 .withSunDisk(0.01f, 0.0f, 0.0f)
                 .withAerialDistanceScale(0.0f)
                 .withExposure(0.0f)
-                .withQuality({.transmittanceSteps = 1,
-                              .multiScatterDirections = 1,
-                              .multiScatterSteps = 1,
-                              .skyViewSamples = 1,
-                              .aerialSamples = 1,
-                              .spaceSamples = 1,
-                              .referenceSamples = 1,
-                              .jitter = false});
+                .withQuality({
+                    .transmittanceSteps = 1,
+                    .multiScatterDirections = 1,
+                    .multiScatterSteps = 1,
+                    .skyViewSamples = 1,
+                    .aerialSamples = 1,
+                    .spaceSamples = 1,
+                    .referenceSamples = 1,
+                    .jitter = false,
+                });
             fx.profile().densityScale = 0.0f;
             fx.profile().multiScatteringFactor = 0.0f;
         }
@@ -57,14 +59,16 @@ struct EffectParameters<AtmosphericScattering> {
                 .withSunDisk(10.0f, 10.0f, 1.0f)
                 .withAerialDistanceScale(100.0f)
                 .withExposure(10.0f)
-                .withQuality({.transmittanceSteps = 80,
-                              .multiScatterDirections = 128,
-                              .multiScatterSteps = 40,
-                              .skyViewSamples = 60,
-                              .aerialSamples = 32,
-                              .spaceSamples = 48,
-                              .referenceSamples = 256,
-                              .jitter = true});
+                .withQuality({
+                    .transmittanceSteps = 80,
+                    .multiScatterDirections = 128,
+                    .multiScatterSteps = 40,
+                    .skyViewSamples = 60,
+                    .aerialSamples = 32,
+                    .spaceSamples = 48,
+                    .referenceSamples = 256,
+                    .jitter = true,
+                });
             fx.profile().densityScale = 5.0f;
             fx.profile().hazeAmount = 10.0f;
             fx.profile().heightScale = 3.0f;
@@ -174,13 +178,15 @@ struct EffectParameters<GodRays> {
                 .withMaxDistance(0.0f)
                 .withShadowBias(0.0f)
                 .withExposure(0.0f)
-                .withQuality({.stepSize = 0.0f,
-                              .minSteps = 1,
-                              .maxSteps = 1,
-                              .jitter = false,
-                              .resolutionScale = 0.1f,
-                              .blur = false,
-                              .blurRadius = 1});
+                .withQuality({
+                    .stepSize = 0.0f,
+                    .minSteps = 1,
+                    .maxSteps = 1,
+                    .jitter = false,
+                    .resolutionScale = 0.1f,
+                    .blur = false,
+                    .blurRadius = 1,
+                });
         }
         static void maximum(GodRays& fx, int /*width*/, int /*height*/) {
             fx.withLightColor(Vec3(20.0f))
@@ -193,13 +199,15 @@ struct EffectParameters<GodRays> {
                 .withMaxDistance(1000.0f)
                 .withShadowBias(0.1f)
                 .withExposure(10.0f)
-                .withQuality({.stepSize = 0.1f,
-                              .minSteps = 192,
-                              .maxSteps = 192,
-                              .jitter = true,
-                              .resolutionScale = 1.0f,
-                              .blur = true,
-                              .blurRadius = 16});
+                .withQuality({
+                    .stepSize = 0.1f,
+                    .minSteps = 192,
+                    .maxSteps = 192,
+                    .jitter = true,
+                    .resolutionScale = 1.0f,
+                    .blur = true,
+                    .blurRadius = 16,
+                });
         }
 };
 
