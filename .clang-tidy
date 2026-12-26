@@ -30,3 +30,7 @@ CheckOptions:
     value: CamelCase
   - key: readability-identifier-naming.FunctionCase
     value: camelBack
+  # GLC checks for GL errors with a ?:, and each EXPECT_THROW expands to a switch, a try and two
+  # catches. Only the conditions we write ourselves should count.
+  - key: readability-function-cognitive-complexity.IgnoreMacros
+    value: true

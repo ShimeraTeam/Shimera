@@ -11,9 +11,6 @@ Checks: >
 CheckOptions:
   - key: modernize-type-traits.IgnoreMacros
     value: true
-  # Every EXPECT_THROW alone expands to a switch, an if, a try and two catches.
-  - key: readability-function-cognitive-complexity.IgnoreMacros
-    value: true
   # TEST_P overrides the private testing::Test::TestBody as public (TEST and TEST_F keep it private).
   - key: misc-override-with-different-visibility.IgnoredFunctions
     value: '::testing::Test::TestBody'
