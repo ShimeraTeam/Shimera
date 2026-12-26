@@ -182,7 +182,7 @@ bool UniformBlock::write(const std::string& member, const UniformValue& value) {
                 storeAll(std::array{val.x, val.y, val.z, val.w});
             } else if constexpr (std::is_same_v<T, Mat4>) {
                 // std140 gives a mat4 a 16-byte vector stride, so its 64 bytes are contiguous.
-                store(val.m, sizeof(val.m));
+                storeAll(val.m);
             }
         },
         value);

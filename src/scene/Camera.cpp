@@ -30,7 +30,7 @@ namespace {
 shimera::Mat4 toMat4(const glm::mat4& source) {
     shimera::Mat4 result{};
     const float* values = glm::value_ptr(source);
-    std::copy_n(values, 16, result.m);
+    std::copy_n(values, 16, result.m.begin());
     return result;
 }
 

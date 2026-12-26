@@ -205,7 +205,7 @@ bool GLShader::trySetUniform(const std::string& name, const UniformValue& value)
         } else if constexpr (std::is_same_v<T, Vec4<int>>) {
             GLC(glUniform4i(location, val.x, val.y, val.z, val.w));
         } else if constexpr (std::is_same_v<T, Mat4>) {
-            GLC(glUniformMatrix4fv(location, 1, GL_FALSE, val.m));
+            GLC(glUniformMatrix4fv(location, 1, GL_FALSE, val.m.data()));
         }
     }, value);
     return true;

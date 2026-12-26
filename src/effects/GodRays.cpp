@@ -115,7 +115,7 @@ void GodRays::render(const GLTexture& input, GLFramebuffer& target) {
 }
 
 Vec3<float> GodRays::getLightDirection() const {
-    const float* m = m_lightCamera.view.m;
+    const auto& m = m_lightCamera.view.m;
     const Vec3<float> toLight{m[2], m[6], m[10]};
     const float len = std::sqrt(toLight.x * toLight.x + toLight.y * toLight.y + toLight.z * toLight.z);
     if (len < 1e-8f)

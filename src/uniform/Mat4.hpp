@@ -17,10 +17,12 @@
 
 #pragma once
 
+#include <array>
+
 namespace shimera {
 
 struct Mat4 {
-    float m[16];
+    std::array<float, 16> m;
     bool operator==(const Mat4& o) const;
 
     static Mat4 identity();

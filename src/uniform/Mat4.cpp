@@ -28,12 +28,12 @@ using shimera::Mat4;
 namespace {
 
 glm::mat4 toGlm(const Mat4& source) {
-    return glm::make_mat4(source.m);
+    return glm::make_mat4(source.m.data());
 }
 
 Mat4 fromGlm(const glm::mat4& source) {
     Mat4 result{};
-    std::copy_n(glm::value_ptr(source), 16, result.m);
+    std::copy_n(glm::value_ptr(source), 16, result.m.begin());
     return result;
 }
 

@@ -139,7 +139,7 @@ glm::vec3 cameraEye(const float time) {
 
 shimera::Mat4 toShimera(const glm::mat4& matrix) {
     shimera::Mat4 result{};
-    std::copy_n(glm::value_ptr(matrix), 16, result.m);
+    std::copy_n(glm::value_ptr(matrix), 16, result.m.begin());
     return result;
 }
 

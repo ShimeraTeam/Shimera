@@ -35,6 +35,6 @@ Mat4 Transform::toMatrix() const {
     model = glm::scale(model, glm::vec3(scale.x, scale.y, scale.z));
 
     Mat4 result{};
-    std::copy_n(glm::value_ptr(model), 16, result.m);
+    std::copy_n(glm::value_ptr(model), 16, result.m.begin());
     return result;
 }

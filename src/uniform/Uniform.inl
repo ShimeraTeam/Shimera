@@ -75,7 +75,7 @@ class Uniform {
             } else if constexpr (std::is_same_v<T, Vec4<float>>) {
                 GLC(glUniform4f(m_location, newValue.x, newValue.y, newValue.z, newValue.w));
             } else if constexpr (std::is_same_v<T, Mat4>) {
-                GLC(glUniformMatrix4fv(m_location, 1, GL_FALSE, newValue.m));
+                GLC(glUniformMatrix4fv(m_location, 1, GL_FALSE, newValue.m.data()));
             }
             else {
                 static_assert(sizeof(T) == 0, "Unsupported uniform type");
