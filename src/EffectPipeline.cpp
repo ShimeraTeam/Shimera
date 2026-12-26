@@ -62,9 +62,12 @@ shimera::Tonemap& EffectPipeline::tonemap() {
 void EffectPipeline::resize(const int width, const int height) {
     m_width = width;
     m_height = height;
-    if (m_fboA) m_fboA->resize(width, height);
-    if (m_fboB) m_fboB->resize(width, height);
-    if (m_tonemap) m_tonemap->resize(width, height);
+    if (m_fboA)
+        m_fboA->resize(width, height);
+    if (m_fboB)
+        m_fboB->resize(width, height);
+    if (m_tonemap)
+        m_tonemap->resize(width, height);
     for (const auto& fx : m_effects)
         fx->resize(width, height);
 }
@@ -111,7 +114,8 @@ void EffectPipeline::renderImpl(const GLTexture& input, const uint32_t target) {
     for (auto* fx : active) {
         if (fx->needsDepth()) {
             if (m_depth == nullptr)
-                throw std::runtime_error("shimera: effect '" + fx->getName()
+                throw std::runtime_error(
+                    "shimera: effect '" + fx->getName()
                     + "' needs the scene depth. Pass it: pipeline.render(colour, &depth)");
             fx->setDepthTexture(*m_depth);
         }

@@ -19,7 +19,7 @@
 
 namespace shimera {
 
-template <typename T>
+template<typename T>
 class Vec4 {
     public:
         T x, y, z, w;
@@ -30,4 +30,4 @@ class Vec4 {
         }
 };
 
-}
+} // namespace shimera

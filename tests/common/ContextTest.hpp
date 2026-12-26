@@ -8,26 +8,25 @@
 #include "shimera.hpp"
 
 #ifdef SHIMERA_HOST_GLFW
-    #include <GLFW/glfw3.h>
-    #include "hosts/GlfwTarget.hpp"
+#include <GLFW/glfw3.h>
+#include "hosts/GlfwTarget.hpp"
 #elif defined(SHIMERA_HOST_SFML)
-    #include <SFML/Graphics/RenderWindow.hpp>
-    #include "hosts/SfmlTarget.hpp"
+#include <SFML/Graphics/RenderWindow.hpp>
+#include "hosts/SfmlTarget.hpp"
 #elif defined(SHIMERA_HOST_RAYLIB)
-    #include <raylib.h>
-    #include "hosts/RaylibTarget.hpp"
-    #ifdef __linux__
-        #include <sys/resource.h>
-        #include <sys/wait.h>
-        #include <unistd.h>
-    #endif
-#elif defined(SHIMERA_HOST_SDL)
-    #include <SDL3/SDL.h>
-    #include "hosts/SdlTarget.hpp"
-#else
-    #error "Define the host under test: SHIMERA_HOST_GLFW, _SFML, _RAYLIB or _SDL"
+#include <raylib.h>
+#include "hosts/RaylibTarget.hpp"
+#ifdef __linux__
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #endif
-
+#elif defined(SHIMERA_HOST_SDL)
+#include <SDL3/SDL.h>
+#include "hosts/SdlTarget.hpp"
+#else
+#error "Define the host under test: SHIMERA_HOST_GLFW, _SFML, _RAYLIB or _SDL"
+#endif
 
 class ContextTest : public ::testing::Test {
     protected:
@@ -94,7 +93,8 @@ class ContextTest : public ::testing::Test {
 #endif
         }
 
-        static std::unique_ptr<shimera::IHostTarget> makeHostTarget(const int width, const int height) {
+        static std::unique_ptr<shimera::IHostTarget> makeHostTarget(const int width,
+                                                                    const int height) {
 #ifdef SHIMERA_HOST_GLFW
             return std::make_unique<shimera::GlfwTarget>(width, height);
 #elif defined(SHIMERA_HOST_SFML)

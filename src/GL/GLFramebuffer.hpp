@@ -67,7 +67,7 @@ class GLFramebuffer {
         [[nodiscard]] const GLTexture& color() const { return *m_color; }
         // NOLINTEND(bugprone-unchecked-optional-access)
         /* nullptr unless this framebuffer was built with samplableDepth.
-        * could be a const method, but i'll wait the end of the POC before doing that */
+         * could be a const method, but i'll wait the end of the POC before doing that */
         [[nodiscard]] GLTexture* depth() { return m_depth ? &*m_depth : nullptr; }
 
         [[nodiscard]] uint32_t handle() const { return m_fbo; }
@@ -86,4 +86,4 @@ class GLFramebuffer {
         GLTexture::Format m_colorFormat = GLTexture::Format::Color;
 };
 
-}
+} // namespace shimera

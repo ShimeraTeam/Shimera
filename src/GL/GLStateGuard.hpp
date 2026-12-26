@@ -90,4 +90,4 @@ class GLStateGuard {
         std::array<float, 4> m_clearColor{};
 };
 
-}
+} // namespace shimera

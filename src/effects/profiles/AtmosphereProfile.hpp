@@ -35,22 +35,22 @@ namespace shimera {
  */
 
 struct DensityLayer {
-    float width = 0.0f; // km, see DensityProfile
-    float expTerm = 0.0f;
-    float expScale = 0.0f; // 1/km
-    float linearTerm = 0.0f; // 1/km
-    float constantTerm = 0.0f;
+        float width = 0.0f; // km, see DensityProfile
+        float expTerm = 0.0f;
+        float expScale = 0.0f;   // 1/km
+        float linearTerm = 0.0f; // 1/km
+        float constantTerm = 0.0f;
 
-    static DensityLayer exponential(float scaleHeightKm) {
-        return {.width = 0.0f, .expTerm = 1.0f, .expScale = -1.0f / scaleHeightKm};
-    }
-    static DensityLayer constant(float value = 1.0f) {
-        return {.width = 0.0f, .constantTerm = value};
-    }
-    static DensityLayer ramp(float h0Km, float h1Km) {
-        const float slope = 1.0f / (h1Km - h0Km);
-        return {.width = 0.0f, .linearTerm = slope, .constantTerm = -h0Km * slope};
-    }
+        static DensityLayer exponential(float scaleHeightKm) {
+            return {.width = 0.0f, .expTerm = 1.0f, .expScale = -1.0f / scaleHeightKm};
+        }
+        static DensityLayer constant(float value = 1.0f) {
+            return {.width = 0.0f, .constantTerm = value};
+        }
+        static DensityLayer ramp(float h0Km, float h1Km) {
+            const float slope = 1.0f / (h1Km - h0Km);
+            return {.width = 0.0f, .linearTerm = slope, .constantTerm = -h0Km * slope};
+        }
 };
 
 /* layers[0] applies below layers[0].width km, layers[1] above. A single-layer
@@ -58,42 +58,42 @@ struct DensityLayer {
 using DensityProfile = std::array<DensityLayer, 2>;
 
 enum class PhaseFunction : std::uint8_t {
-    None = 0, // absorbs only (ozone)
-    Rayleigh = 1, // molecules
-    CornetteShanks = 2, // aerosols, the usual Mie approximation
+    None = 0,             // absorbs only (ozone)
+    Rayleigh = 1,         // molecules
+    CornetteShanks = 2,   // aerosols, the usual Mie approximation
     HenyeyGreenstein = 3, // aerosols, softer and cheaper
-    Isotropic = 4, // stylised media
+    Isotropic = 4,        // stylised media
 };
 
 struct MediumComponent {
-    Vec3<float> scattering{0.0f};
-    Vec3<float> absorption{0.0f};
-    DensityProfile density{};
-    PhaseFunction phase = PhaseFunction::None;
-    float anisotropy = 0.0f; // g of the Mie phase functions, (-1, 1)
+        Vec3<float> scattering{0.0f};
+        Vec3<float> absorption{0.0f};
+        DensityProfile density{};
+        PhaseFunction phase = PhaseFunction::None;
+        float anisotropy = 0.0f; // g of the Mie phase functions, (-1, 1)
 };
 
 struct AtmosphereProfile {
-    static constexpr std::size_t kRayleigh = 0;
-    static constexpr std::size_t kMie = 1;
-    static constexpr std::size_t kOzone = 2;
-    static constexpr std::size_t kCustom = 3;
+        static constexpr std::size_t kRayleigh = 0;
+        static constexpr std::size_t kMie = 1;
+        static constexpr std::size_t kOzone = 2;
+        static constexpr std::size_t kCustom = 3;
 
-    float groundRadiusKm = 6360.0f;
-    float atmosphereHeightKm = 100.0f;
-    Vec3<float> groundAlbedo{0.3f};
-    std::array<MediumComponent, 4> components{};
-    float multiScatteringFactor = 1.0f; // 1 = physical, 0 = single scattering only
+        float groundRadiusKm = 6360.0f;
+        float atmosphereHeightKm = 100.0f;
+        Vec3<float> groundAlbedo{0.3f};
+        std::array<MediumComponent, 4> components{};
+        float multiScatteringFactor = 1.0f; // 1 = physical, 0 = single scattering only
 
-    // Artistic overrides, applied on top of the physical values at upload time.
-    Vec3<float> rayleighTint{1.0f};
-    float hazeAmount = 1.0f;
-    float ozoneAmount = 1.0f;
-    float densityScale = 1.0f;
-    // Stretches the air vertically without changing how much of it there is.
-    float heightScale = 1.0f;
+        // Artistic overrides, applied on top of the physical values at upload time.
+        Vec3<float> rayleighTint{1.0f};
+        float hazeAmount = 1.0f;
+        float ozoneAmount = 1.0f;
+        float densityScale = 1.0f;
+        // Stretches the air vertically without changing how much of it there is.
+        float heightScale = 1.0f;
 
-    float aerialMaxDistanceKm = 128.0f;
+        float aerialMaxDistanceKm = 128.0f;
 };
 
 namespace AtmospherePresets {
@@ -152,6 +152,6 @@ inline AtmosphereProfile mars() {
     return p;
 }
 
-}
+} // namespace AtmospherePresets
 
-}
+} // namespace shimera

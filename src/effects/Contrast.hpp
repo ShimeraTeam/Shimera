@@ -36,4 +36,4 @@ class Contrast final : public ShaderEffect<Contrast> {
         float m_contrastFactor;
 };
 
-}
+} // namespace shimera

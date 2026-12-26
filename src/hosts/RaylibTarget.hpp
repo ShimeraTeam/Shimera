@@ -67,4 +67,4 @@ class RaylibTarget final : public IHostTarget {
         bool m_samplableDepth = false;
 };
 
-}
+} // namespace shimera

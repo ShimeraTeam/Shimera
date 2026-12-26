@@ -49,9 +49,9 @@ constexpr int kSphereSlices = 96;
 constexpr int kSphereStacks = 48;
 
 struct Geometry {
-    std::vector<float> positions;
-    std::vector<float> normals;
-    std::vector<unsigned int> indices;
+        std::vector<float> positions;
+        std::vector<float> normals;
+        std::vector<unsigned int> indices;
 };
 
 // A unit sphere, the material's transform scales it.
@@ -60,7 +60,8 @@ Geometry createUnitSphere(const int slices, const int stacks) {
 
     Geometry geometry;
     for (int stack = 0; stack <= stacks; ++stack) {
-        const float phi = pi * static_cast<float>(stack) / static_cast<float>(stacks); // 0 at the top pole
+        const float phi =
+            pi * static_cast<float>(stack) / static_cast<float>(stacks); // 0 at the top pole
         for (int slice = 0; slice <= slices; ++slice) {
             const float theta = 2.0f * pi * static_cast<float>(slice) / static_cast<float>(slices);
             const float x = std::sin(phi) * std::cos(theta);
@@ -74,7 +75,8 @@ Geometry createUnitSphere(const int slices, const int stacks) {
     const auto row = static_cast<unsigned int>(slices + 1);
     for (int stack = 0; stack < stacks; ++stack) {
         for (int slice = 0; slice < slices; ++slice) {
-            const unsigned int a = static_cast<unsigned int>(stack) * row + static_cast<unsigned int>(slice);
+            const unsigned int a =
+                static_cast<unsigned int>(stack) * row + static_cast<unsigned int>(slice);
             const unsigned int b = a + row;
             geometry.indices.insert(geometry.indices.end(), {a, a + 1, b, a + 1, b + 1, b});
         }
@@ -85,7 +87,8 @@ Geometry createUnitSphere(const int slices, const int stacks) {
 /* An orthographic camera in pixels, so the sphere keeps the scale of the 2D scene around it.
  * SDL keeps its render targets top-down (SdlTarget::end() flips them back), so in raw GL the
  * bottom row is the top of the image: SDL's own y-down pixels need no conversion. */
-shimera::Camera pixelCamera(const float width, const float height, const shimera::Vec3<float>& center) {
+shimera::Camera pixelCamera(const float width, const float height,
+                            const shimera::Vec3<float>& center) {
     constexpr float halfDepth = 1000.0f; // z range is [-halfDepth, halfDepth]
 
     shimera::Mat4 projection{};

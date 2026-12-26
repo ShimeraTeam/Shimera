@@ -23,11 +23,8 @@ namespace shimera {
 
 class Bloom final : public ShaderEffect<Bloom> {
     public:
-        explicit Bloom(float threshold = 0.7f,
-                          float knee = 0.2f,
-                          float intensity = 1.0f,
-                          float blurSigma = 5.0f,
-                          int blurSamples = 15);
+        explicit Bloom(float threshold = 0.7f, float knee = 0.2f, float intensity = 1.0f,
+                       float blurSigma = 5.0f, int blurSamples = 15);
 
         void render(const GLTexture& input) override;
         void render(const GLTexture& input, GLFramebuffer& target) override;
@@ -59,4 +56,4 @@ class Bloom final : public ShaderEffect<Bloom> {
         int m_blurSamples;
 };
 
-}
+} // namespace shimera

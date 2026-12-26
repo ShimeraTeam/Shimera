@@ -47,4 +47,4 @@ inline std::string materialShader(const std::string& fileName) {
     return generatedShader("material/" + fileName);
 }
 
-}
+} // namespace shimera

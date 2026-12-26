@@ -55,4 +55,4 @@ class GlfwTarget final : public IHostTarget {
         std::array<int, 4> m_previousViewport{};
 };
 
-}
+} // namespace shimera

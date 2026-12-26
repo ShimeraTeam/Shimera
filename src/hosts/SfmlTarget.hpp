@@ -34,8 +34,8 @@ namespace shimera {
  *
  * sf::RenderTexture carries its own GL context, so after drawing the scene SOMETHING
  * has to make the window current again or every later GL call lands in the wrong context.
- * Only the user knows which window, so the target is told once at construction and end() handles it.
- * That keeps the per-frame API identical to the other hosts.
+ * Only the user knows which window, so the target is told once at construction and end() handles
+ * it. That keeps the per-frame API identical to the other hosts.
  *
  * No getDepth() override, sf::RenderTexture can carry a depth buffer via ContextSettings
  * but will not hand it over as a samplable texture. To see if that causes problems in the future.
@@ -66,4 +66,4 @@ class SfmlTarget final : public IHostTarget {
         int m_height = 0;
 };
 
-}
+} // namespace shimera

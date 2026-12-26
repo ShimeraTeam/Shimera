@@ -107,7 +107,8 @@ void GLStateGuard::restore() const {
     GLC(glUseProgram(static_cast<GLuint>(m_program)));
 
     GLC(glBlendFuncSeparate(static_cast<GLenum>(m_blendSrcRGB), static_cast<GLenum>(m_blendDstRGB),
-                            static_cast<GLenum>(m_blendSrcAlpha), static_cast<GLenum>(m_blendDstAlpha)));
+                            static_cast<GLenum>(m_blendSrcAlpha),
+                            static_cast<GLenum>(m_blendDstAlpha)));
     GLC(glBlendEquationSeparate(static_cast<GLenum>(m_blendEquationRGB),
                                 static_cast<GLenum>(m_blendEquationAlpha)));
 

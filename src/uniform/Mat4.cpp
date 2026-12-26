@@ -37,7 +37,7 @@ Mat4 fromGlm(const glm::mat4& source) {
     return result;
 }
 
-}
+} // namespace
 
 bool Mat4::operator==(const Mat4& o) const {
     for (int i = 0; i < 16; i++)

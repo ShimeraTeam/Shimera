@@ -18,15 +18,15 @@
 #pragma once
 
 #ifdef SHIMERA_STATIC
-    #define EXPORT
+#define EXPORT
 #elif defined(_WIN32)
-    #ifdef SHIMERA_EXPORTS
-        #define EXPORT __declspec(dllexport)
-    #else
-        #define EXPORT __declspec(dllimport)
-    #endif
-#elif defined(__GNUC__) || defined(__clang__)
-    #define EXPORT __attribute__((visibility("default")))
+#ifdef SHIMERA_EXPORTS
+#define EXPORT __declspec(dllexport)
 #else
-    #define EXPORT
+#define EXPORT __declspec(dllimport)
+#endif
+#elif defined(__GNUC__) || defined(__clang__)
+#define EXPORT __attribute__((visibility("default")))
+#else
+#define EXPORT
 #endif

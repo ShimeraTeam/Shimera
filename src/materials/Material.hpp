@@ -78,4 +78,4 @@ class Material {
         bool m_enabled = true;
 };
 
-}
+} // namespace shimera

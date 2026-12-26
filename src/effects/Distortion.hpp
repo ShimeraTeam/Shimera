@@ -23,8 +23,7 @@ namespace shimera {
 
 class Distortion final : public ShaderEffect<Distortion> {
     public:
-        explicit Distortion(float noiseScale = 3.0f,
-                            float distortionStrength = 0.13f,
+        explicit Distortion(float noiseScale = 3.0f, float distortionStrength = 0.13f,
                             float timeScale = 0.1f);
 
         void updateUniforms() override;
@@ -34,7 +33,7 @@ class Distortion final : public ShaderEffect<Distortion> {
         Distortion& withNoiseScale(float noiseScale);
         Distortion& withDistortionStrength(float distortionStrength);
         Distortion& withTimeScale(float timeScale);
-        
+
         [[nodiscard]] float getTime() const { return m_time; }
         [[nodiscard]] float getNoiseScale() const { return m_noiseScale; }
         [[nodiscard]] float getDistortionStrength() const { return m_distortionStrength; }
@@ -47,4 +46,4 @@ class Distortion final : public ShaderEffect<Distortion> {
         float m_timeScale;
 };
 
-}
+} // namespace shimera

@@ -36,8 +36,8 @@ void GlfwTarget::begin() {
 
 void GlfwTarget::end() {
     bindFramebuffer(m_previousFramebuffer);
-    GLC(glViewport(m_previousViewport[0], m_previousViewport[1],
-                   m_previousViewport[2], m_previousViewport[3]));
+    GLC(glViewport(m_previousViewport[0], m_previousViewport[1], m_previousViewport[2],
+                   m_previousViewport[3]));
 }
 
 void GlfwTarget::resize(const int width, const int height) {

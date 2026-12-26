@@ -35,8 +35,7 @@ class Tonemap final : public ShaderEffect<Tonemap> {
     public:
         enum class Operator : std::uint8_t { None = 0, Reinhard = 1, Aces = 2 };
 
-        explicit Tonemap(float exposure = 1.0f,
-                         Operator op = Operator::Aces,
+        explicit Tonemap(float exposure = 1.0f, Operator op = Operator::Aces,
                          bool gammaEncode = true);
 
         void updateUniforms() override;
@@ -58,4 +57,4 @@ class Tonemap final : public ShaderEffect<Tonemap> {
         bool m_gammaEncode;
 };
 
-}
+} // namespace shimera

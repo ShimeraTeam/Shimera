@@ -24,11 +24,8 @@ namespace shimera {
 
 class Vignette final : public ShaderEffect<Vignette> {
     public:
-        explicit Vignette(float strength = 1.0f,
-                          float radius = 0.5f,
-                          float gap = 0.3f,
-                          Vec4<float> color = Vec4(0.0f, 0.0f, 0.0f, 1.0f),
-                          bool rounded = false);
+        explicit Vignette(float strength = 1.0f, float radius = 0.5f, float gap = 0.3f,
+                          Vec4<float> color = Vec4(0.0f, 0.0f, 0.0f, 1.0f), bool rounded = false);
 
         void updateUniforms() override;
         [[nodiscard]] std::string getName() const override { return "Vignette"; }
@@ -53,4 +50,4 @@ class Vignette final : public ShaderEffect<Vignette> {
         int m_rounded;
 };
 
-}
+} // namespace shimera

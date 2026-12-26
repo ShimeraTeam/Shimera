@@ -24,16 +24,17 @@
  */
 
 #if defined(_WIN32) || defined(_MSC_VER)
-    #define SHIMERA_DEBUG_BREAK() __debugbreak()
+#define SHIMERA_DEBUG_BREAK() __debugbreak()
 #elif defined(__GNUC__) || defined(__clang__)
-    #include <csignal>
-    #define SHIMERA_DEBUG_BREAK() static_cast<void>(raise(SIGTRAP))
+#include <csignal>
+#define SHIMERA_DEBUG_BREAK() static_cast<void>(raise(SIGTRAP))
 #else
-    #include <cstdlib>
-    #define SHIMERA_DEBUG_BREAK() abort()
+#include <cstdlib>
+#define SHIMERA_DEBUG_BREAK() abort()
 #endif
 
-// Prefixed because the old names (ASSERT, DEBUG_BREAK) are unqualified macros in a header a user includes.
+// Prefixed because the old names (ASSERT, DEBUG_BREAK) are unqualified macros in a header a user
+// includes.
 #define SHIMERA_ASSERT(x) ((x) ? static_cast<void>(0) : SHIMERA_DEBUG_BREAK())
 
 // A single expression, so an if without braces guards the whole call. x cannot declare a variable.

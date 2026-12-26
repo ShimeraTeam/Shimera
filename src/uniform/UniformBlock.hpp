@@ -71,4 +71,4 @@ class UniformBlock {
         std::unordered_map<std::string, int> m_offsets; // member name to byte offset
 };
 
-}
+} // namespace shimera

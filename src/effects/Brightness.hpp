@@ -36,4 +36,4 @@ class Brightness final : public ShaderEffect<Brightness> {
         float m_strength;
 };
 
-}
+} // namespace shimera

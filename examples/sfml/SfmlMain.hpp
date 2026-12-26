@@ -31,36 +31,36 @@
 #include <shimera.hpp>
 
 class SfmlMain {
-public:
-    SfmlMain(const char* title, unsigned int width, unsigned int height);
+    public:
+        SfmlMain(const char* title, unsigned int width, unsigned int height);
 
-    SfmlMain(const SfmlMain&) = delete;
-    SfmlMain& operator=(const SfmlMain&) = delete;
+        SfmlMain(const SfmlMain&) = delete;
+        SfmlMain& operator=(const SfmlMain&) = delete;
 
-    void initShimera();
-    void run();
+        void initShimera();
+        void run();
 
-private:
-    void handleEvents();
-    void draw();
+    private:
+        void handleEvents();
+        void draw();
 
-    void drawBackground(sf::RenderTarget& target);
-    void drawSphere(sf::Vector2u size);
+        void drawBackground(sf::RenderTarget& target);
+        void drawSphere(sf::Vector2u size);
 
-    sf::RenderWindow m_window;
+        sf::RenderWindow m_window;
 
-    std::optional<shimera::Context> m_context;
-    std::optional<shimera::SfmlTarget> m_target;
-    std::optional<shimera::EffectPipeline> m_pipeline;
+        std::optional<shimera::Context> m_context;
+        std::optional<shimera::SfmlTarget> m_target;
+        std::optional<shimera::EffectPipeline> m_pipeline;
 
-    // A 3D sphere in the 2D scene
-    std::optional<shimera::GLMesh> m_sphere;
-    std::optional<shimera::Fresnel> m_fresnel;
+        // A 3D sphere in the 2D scene
+        std::optional<shimera::GLMesh> m_sphere;
+        std::optional<shimera::Fresnel> m_fresnel;
 
-    sf::Texture m_background;
-    sf::Sprite m_backgroundSprite;
+        sf::Texture m_background;
+        sf::Sprite m_backgroundSprite;
 
-    sf::RectangleShape m_square;
+        sf::RectangleShape m_square;
 
-    sf::Clock m_clock;
+        sf::Clock m_clock;
 };

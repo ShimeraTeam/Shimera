@@ -23,8 +23,8 @@ using shimera::Vignette;
 
 Vignette::Vignette(const float strength, const float radius, const float gap,
                    const Vec4<float> color, const bool rounded)
-    : m_strength(strength), m_radius(radius), m_gap(gap),
-      m_color(color), m_rounded(rounded ? 1 : 0) {
+    : m_strength(strength), m_radius(radius), m_gap(gap), m_color(color),
+      m_rounded(rounded ? 1 : 0) {
     // The only diff between Slang shader and hand written shaders.
     m_processor = std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"),
                                                     generatedShader("vignette.frag"));

@@ -24,7 +24,8 @@ using shimera::Vec2;
 
 GaussianBlur::GaussianBlur(const float sigma, const int samples, const Vec2<float> resolution)
     : m_sigma(sigma), m_samples(samples), m_uResolution(resolution) {
-    m_processor = std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"), generatedShader("gaussian_blur.frag"));
+    m_processor = std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"),
+                                                    generatedShader("gaussian_blur.frag"));
 }
 
 void GaussianBlur::resize(int width, int height) {

@@ -21,8 +21,7 @@
 
 using shimera::ColorTint;
 
-ColorTint::ColorTint(const Vec3<float> tint)
-    : m_tint(tint) {
+ColorTint::ColorTint(const Vec3<float> tint) : m_tint(tint) {
     m_processor = std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"),
                                                     generatedShader("color_tint.frag"));
 }

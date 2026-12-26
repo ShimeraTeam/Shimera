@@ -27,10 +27,8 @@ namespace shimera {
  */
 class Fresnel final : public ShaderMaterial<Fresnel> {
     public:
-        explicit Fresnel(Vec3<float> color = Vec3(0.3f, 0.6f, 1.0f),
-                         float power = 3.0f,
-                         float reflectance = 0.04f,
-                         float intensity = 1.5f);
+        explicit Fresnel(Vec3<float> color = Vec3(0.3f, 0.6f, 1.0f), float power = 3.0f,
+                         float reflectance = 0.04f, float intensity = 1.5f);
 
         void updateUniforms() override;
         [[nodiscard]] std::string getName() const override { return "Fresnel"; }
@@ -47,4 +45,4 @@ class Fresnel final : public ShaderMaterial<Fresnel> {
         float m_intensity;
 };
 
-}
+} // namespace shimera
