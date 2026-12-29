@@ -17,7 +17,6 @@ Checks: >
   -readability-implicit-bool-conversion,
   -readability-isolate-declaration,
   -modernize-use-designated-initializers,
-  -readability-math-missing-parentheses,
   -readability-braces-around-statements
 
 WarningsAsErrors: ''

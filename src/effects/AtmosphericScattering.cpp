@@ -54,18 +54,18 @@ Vec4<float> xyz0(const Vec3<float>& v) {
 }
 
 Vec3<float> normalized(Vec3<float> v) {
-    const float len = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    const float len = std::sqrt((v.x * v.x) + (v.y * v.y) + (v.z * v.z));
     if (len < 1e-8f)
         return {0.0f, 1.0f, 0.0f};
     return {v.x / len, v.y / len, v.z / len};
 }
 
 float dot3(const Vec3<float>& a, const Vec3<float>& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
+    return (a.x * b.x) + (a.y * b.y) + (a.z * b.z);
 }
 
 Vec3<float> cross3(const Vec3<float>& a, const Vec3<float>& b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+    return {(a.y * b.z) - (a.z * b.y), (a.z * b.x) - (a.x * b.z), (a.x * b.y) - (a.y * b.x)};
 }
 
 constexpr float kDegToRad = std::numbers::pi_v<float> / 180.0f;
@@ -145,7 +145,7 @@ MediumComponent AtmosphericScattering::scaledComponent(const std::size_t index) 
 
 std::vector<float> AtmosphericScattering::mediumSnapshot() const {
     std::vector<float> snap;
-    snap.reserve(8 + 4 * 20);
+    snap.reserve(8 + (4 * 20));
     snap.push_back(m_frame.groundRadius);
     snap.push_back(m_frame.topRadius);
     snap.push_back(m_profile.multiScatteringFactor);
@@ -154,8 +154,8 @@ std::vector<float> AtmosphericScattering::mediumSnapshot() const {
     snap.push_back(m_profile.groundAlbedo.z);
     snap.push_back(m_profile.heightScale);
     snap.push_back(static_cast<float>(m_quality.transmittanceSteps));
-    snap.push_back(
-        static_cast<float>(m_quality.multiScatterDirections * 1000 + m_quality.multiScatterSteps));
+    snap.push_back(static_cast<float>((m_quality.multiScatterDirections * 1000)
+                                      + m_quality.multiScatterSteps));
     for (std::size_t i = 0; i < 4; ++i) {
         const MediumComponent c = scaledComponent(i);
         for (const float v : {
@@ -182,8 +182,8 @@ void AtmosphericScattering::computeFrame() {
 
     if (m_scaleMode == ScaleMode::Physical || m_scaleMode == ScaleMode::Sky) {
         f.kmPerUnit = static_cast<float>(1.0 / m_unitsPerKilometer);
-        f.topRadius =
-            f.groundRadius + m_profile.atmosphereHeightKm * std::max(m_profile.heightScale, 1e-3f);
+        f.topRadius = f.groundRadius
+                      + (m_profile.atmosphereHeightKm * std::max(m_profile.heightScale, 1e-3f));
         f.mediumScale = 1.0f;
     } else {
         const double kmPerUnit = m_profile.groundRadiusKm / m_planetRadiusUnits;
@@ -199,7 +199,7 @@ void AtmosphericScattering::computeFrame() {
         Vec3<float> up{0.0f}, north{0.0f}, east{0.0f};
         worldBasis(up, north, east);
         const Vec3<double> cam{m_camera.position.x, m_camera.position.y, m_camera.position.z};
-        const double heightUnits = cam.x * up.x + cam.y * up.y + cam.z * up.z - m_seaLevel;
+        const double heightUnits = (cam.x * up.x) + (cam.y * up.y) + (cam.z * up.z) - m_seaLevel;
         const double radius = f.groundRadius + std::max(heightUnits * f.kmPerUnit, 0.001);
         f.cameraPosKm = {static_cast<float>(up.x * radius), static_cast<float>(up.y * radius),
                          static_cast<float>(up.z * radius)};
@@ -213,7 +213,7 @@ void AtmosphericScattering::computeFrame() {
         const double dz =
             (static_cast<double>(m_camera.position.z) - m_planetCenter.z) * f.kmPerUnit;
         f.cameraPosKm = {static_cast<float>(dx), static_cast<float>(dy), static_cast<float>(dz)};
-        f.inside = std::sqrt(dx * dx + dy * dy + dz * dz) < f.topRadius;
+        f.inside = std::sqrt((dx * dx) + (dy * dy) + (dz * dz)) < f.topRadius;
     }
 
     f.sunDirection =
@@ -434,8 +434,8 @@ void AtmosphericScattering::worldBasis(Vec3<float>& up, Vec3<float>& north,
     up = normalized(m_worldUp);
     // Only the horizontal part of north counts, fall back on any horizontal direction.
     const float along = dot3(m_worldNorth, up);
-    north = {m_worldNorth.x - up.x * along, m_worldNorth.y - up.y * along,
-             m_worldNorth.z - up.z * along};
+    north = {m_worldNorth.x - (up.x * along), m_worldNorth.y - (up.y * along),
+             m_worldNorth.z - (up.z * along)};
     if (dot3(north, north) < 1e-8f)
         north = std::fabs(up.x) < 0.9f ? cross3(up, Vec3(1.0f, 0.0f, 0.0f))
                                        : cross3(up, Vec3(0.0f, 0.0f, 1.0f));
@@ -454,8 +454,8 @@ Vec3<float> AtmosphericScattering::directionFromAngles(const float elevationDegr
     const float n = std::cos(az) * h;
     const float e = std::sin(az) * h;
     const float u = std::sin(el);
-    return {north.x * n + east.x * e + up.x * u, north.y * n + east.y * e + up.y * u,
-            north.z * n + east.z * e + up.z * u};
+    return {(north.x * n) + (east.x * e) + (up.x * u), (north.y * n) + (east.y * e) + (up.y * u),
+            (north.z * n) + (east.z * e) + (up.z * u)};
 }
 
 AtmosphericScattering& AtmosphericScattering::withSunDirection(const Vec3<float> toSun) {

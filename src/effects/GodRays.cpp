@@ -117,7 +117,7 @@ Vec3<float> GodRays::getLightDirection() const {
     const auto& m = m_lightCamera.view.m;
     const Vec3<float> toLight{m[2], m[6], m[10]};
     const float len =
-        std::sqrt(toLight.x * toLight.x + toLight.y * toLight.y + toLight.z * toLight.z);
+        std::sqrt((toLight.x * toLight.x) + (toLight.y * toLight.y) + (toLight.z * toLight.z));
     if (len < 1e-8f)
         return {0.0f, 1.0f, 0.0f};
     return {toLight.x / len, toLight.y / len, toLight.z / len};

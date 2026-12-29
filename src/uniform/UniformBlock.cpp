@@ -106,7 +106,7 @@ std::vector<UniformBlock> UniformBlock::discoverAll(const uint32_t program) {
                     const std::string base = memberName.substr(0, memberName.size() - 3);
                     for (int element = 0; element < sizes[i]; ++element)
                         block.m_offsets[base + "[" + std::to_string(element) + "]"] =
-                            offsets[i] + element * arrayStrides[i];
+                            offsets[i] + (element * arrayStrides[i]);
                 } else {
                     block.m_offsets[memberName] = offsets[i];
                 }

@@ -105,11 +105,11 @@ void drawHelp(const int x, const int y) {
     }
     const int actionColumn = keyWidth + kGap;
     const int width = actionColumn + actionWidth;
-    DrawRectangle(x - 6, y - 4, width + 12, count * kLine + 6, Fade(BLACK, 0.55f));
+    DrawRectangle(x - 6, y - 4, width + 12, (count * kLine) + 6, Fade(BLACK, 0.55f));
     for (int i = 0; i < count; ++i) {
         const KeyHelp& key = kKeys[static_cast<std::size_t>(i)];
-        DrawText(key.keys, x, y + i * kLine, kFont, YELLOW);
-        DrawText(key.action, x + actionColumn, y + i * kLine, kFont, RAYWHITE);
+        DrawText(key.keys, x, y + (i * kLine), kFont, YELLOW);
+        DrawText(key.action, x + actionColumn, y + (i * kLine), kFont, RAYWHITE);
     }
 }
 
@@ -166,12 +166,12 @@ void RaylibMain::initShimera() {
     // raylib builds the sphere, Shimera only needs its arrays.
     const Mesh sphere = GenMeshSphere(1.0f, kStatueRings, kStatueSlices);
     const auto vertexCount = static_cast<size_t>(sphere.vertexCount);
-    const std::vector<float> positions(sphere.vertices, sphere.vertices + vertexCount * 3);
-    const std::vector<float> normals(sphere.normals, sphere.normals + vertexCount * 3);
+    const std::vector<float> positions(sphere.vertices, sphere.vertices + (vertexCount * 3));
+    const std::vector<float> normals(sphere.normals, sphere.normals + (vertexCount * 3));
     std::vector<unsigned int> indices;
     if (sphere.indices != nullptr) {
         indices.assign(sphere.indices,
-                       sphere.indices + static_cast<size_t>(sphere.triangleCount) * 3);
+                       sphere.indices + (static_cast<size_t>(sphere.triangleCount) * 3));
     } else {
         // GenMeshSphere unrolls its triangles, every three vertices are one.
         indices.resize(vertexCount);
@@ -361,7 +361,7 @@ void RaylibMain::drawTemple() {
 
     for (const float x : {-8.0f, 8.0f}) {
         for (int i = 0; i < 5; ++i) {
-            const float z = -16.0f + 8.0f * static_cast<float>(i);
+            const float z = -16.0f + (8.0f * static_cast<float>(i));
             DrawCubeV(Vector3{x, 7.0f, z}, Vector3{2.0f, 12.0f, 2.0f}, kStone);
             DrawCubeWiresV(Vector3{x, 7.0f, z}, Vector3{2.0f, 12.0f, 2.0f}, kStoneDark);
         }
@@ -369,7 +369,7 @@ void RaylibMain::drawTemple() {
     }
 
     for (int i = 0; i < 8; ++i) {
-        const float z = -15.75f + 4.5f * static_cast<float>(i);
+        const float z = -15.75f + (4.5f * static_cast<float>(i));
         DrawCubeV(Vector3{0.0f, 14.5f, z}, Vector3{20.0f, 1.0f, 3.0f}, kStone);
         DrawCubeWiresV(Vector3{0.0f, 14.5f, z}, Vector3{20.0f, 1.0f, 3.0f}, kStoneDark);
     }
@@ -380,15 +380,15 @@ void RaylibMain::drawTemple() {
 // 12 wide, 16 deep, 6 high. The north wall (-Z) has a 6 by 3 window split by 5 bars.
 void RaylibMain::drawRoom() {
     constexpr float t = 0.4f;
-    DrawCubeV(Vector3{0.0f, -t / 2.0f, 0.0f}, Vector3{12.0f + 2.0f * t, t, 16.0f + 2.0f * t},
+    DrawCubeV(Vector3{0.0f, -t / 2.0f, 0.0f}, Vector3{12.0f + (2.0f * t), t, 16.0f + (2.0f * t)},
               kRoomFloor);
-    DrawCubeV(Vector3{0.0f, 6.0f + t / 2.0f, 0.0f}, Vector3{12.0f + 2.0f * t, t, 16.0f + 2.0f * t},
-              kRoomWall);
-    DrawCubeV(Vector3{-6.0f - t / 2.0f, 3.0f, 0.0f}, Vector3{t, 6.0f, 16.0f}, kRoomWall);
-    DrawCubeV(Vector3{6.0f + t / 2.0f, 3.0f, 0.0f}, Vector3{t, 6.0f, 16.0f}, kRoomWall);
-    DrawCubeV(Vector3{0.0f, 3.0f, 8.0f + t / 2.0f}, Vector3{12.0f, 6.0f, t}, kRoomWall);
+    DrawCubeV(Vector3{0.0f, 6.0f + (t / 2.0f), 0.0f},
+              Vector3{12.0f + (2.0f * t), t, 16.0f + (2.0f * t)}, kRoomWall);
+    DrawCubeV(Vector3{-6.0f - (t / 2.0f), 3.0f, 0.0f}, Vector3{t, 6.0f, 16.0f}, kRoomWall);
+    DrawCubeV(Vector3{6.0f + (t / 2.0f), 3.0f, 0.0f}, Vector3{t, 6.0f, 16.0f}, kRoomWall);
+    DrawCubeV(Vector3{0.0f, 3.0f, 8.0f + (t / 2.0f)}, Vector3{12.0f, 6.0f, t}, kRoomWall);
 
-    constexpr float z = -8.0f - t / 2.0f;
+    constexpr float z = -8.0f - (t / 2.0f);
     DrawCubeV(Vector3{-4.5f, 3.0f, z}, Vector3{3.0f, 6.0f, t}, kRoomWall);
     DrawCubeV(Vector3{4.5f, 3.0f, z}, Vector3{3.0f, 6.0f, t}, kRoomWall);
     DrawCubeV(Vector3{0.0f, 1.0f, z}, Vector3{6.0f, 2.0f, t}, kRoomWall);

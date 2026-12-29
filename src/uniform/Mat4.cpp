@@ -54,7 +54,7 @@ Mat4 Mat4::transposed() const {
     Mat4 result{};
     for (int c = 0; c < 4; ++c)
         for (int r = 0; r < 4; ++r)
-            result.m[r * 4 + c] = m[c * 4 + r];
+            result.m[(r * 4) + c] = m[(c * 4) + r];
     return result;
 }
 

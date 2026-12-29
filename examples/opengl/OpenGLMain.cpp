@@ -133,7 +133,7 @@ GLuint compileShader(const GLenum stage, const char* source) {
 }
 
 glm::vec3 cameraEye(const float time) {
-    const float angle = kCameraOrbitSpeed * time + std::numbers::pi_v<float> / 4.0f;
+    const float angle = (kCameraOrbitSpeed * time) + (std::numbers::pi_v<float> / 4.0f);
     return {std::cos(angle) * kCameraDistance, kCameraHeight, std::sin(angle) * kCameraDistance};
 }
 
@@ -443,7 +443,7 @@ OpenGLMain::Geometry OpenGLMain::createSphere(const float radius, const int slic
     for (int stack = 0; stack < stacks; ++stack) {
         for (int slice = 0; slice < slices; ++slice) {
             const unsigned int a =
-                static_cast<unsigned int>(stack) * row + static_cast<unsigned int>(slice);
+                (static_cast<unsigned int>(stack) * row) + static_cast<unsigned int>(slice);
             const unsigned int b = a + row;
             geometry.indices.insert(geometry.indices.end(), {a, a + 1, b, a + 1, b + 1, b});
         }

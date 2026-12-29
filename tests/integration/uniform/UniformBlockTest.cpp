@@ -105,7 +105,7 @@ TEST_F(UniformBlockTest, UploadsEveryType_AtItsStd140Offset) {
     EXPECT_EQ(read<float>(bytes, kTintOffset), 0.1f);
     EXPECT_EQ(read<float>(bytes, kTintOffset + 12), 0.4f);
     for (int i = 0; i < 16; ++i)
-        EXPECT_EQ(read<float>(bytes, kTransformOffset + i * 4), static_cast<float>(i))
+        EXPECT_EQ(read<float>(bytes, kTransformOffset + (i * 4)), static_cast<float>(i))
             << "transform[" << i << "]";
     EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 }

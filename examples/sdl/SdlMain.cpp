@@ -76,7 +76,7 @@ Geometry createUnitSphere(const int slices, const int stacks) {
     for (int stack = 0; stack < stacks; ++stack) {
         for (int slice = 0; slice < slices; ++slice) {
             const unsigned int a =
-                static_cast<unsigned int>(stack) * row + static_cast<unsigned int>(slice);
+                (static_cast<unsigned int>(stack) * row) + static_cast<unsigned int>(slice);
             const unsigned int b = a + row;
             geometry.indices.insert(geometry.indices.end(), {a, a + 1, b, a + 1, b + 1, b});
         }
