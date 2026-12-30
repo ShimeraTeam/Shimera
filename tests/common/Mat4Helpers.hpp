@@ -12,7 +12,7 @@ inline std::array<float, 4> multiply(const Mat4& matrix, const std::array<float,
     std::array<float, 4> result{};
     for (int row = 0; row < 4; ++row)
         for (int column = 0; column < 4; ++column)
-            result[row] += matrix.m[column * 4 + row] * vector[column];
+            result[row] += matrix.m[(column * 4) + row] * vector[column];
     return result;
 }
 
@@ -25,7 +25,7 @@ inline std::array<float, 3> transformPoint(const Mat4& matrix, const float x, co
 inline Mat4 identity() {
     Mat4 result{};
     for (int i = 0; i < 4; ++i)
-        result.m[i * 4 + i] = 1.0f;
+        result.m[(i * 4) + i] = 1.0f;
     return result;
 }
 
