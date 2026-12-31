@@ -51,4 +51,4 @@ class ShaderEffect : public Effect {
         friend Derived;
 };
 
-}
+} // namespace shimera

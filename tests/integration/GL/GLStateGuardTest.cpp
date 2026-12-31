@@ -1,5 +1,6 @@
 #include <GL/glew.h>
 
+#include <array>
 #include <map>
 #include <memory>
 #include <stdexcept>
@@ -63,48 +64,50 @@ GLuint makeProgram() {
         glDeleteShader(shader);
     };
     const GLuint program = glCreateProgram();
-    attach(program, GL_VERTEX_SHADER, "#version 330 core\nvoid main() { gl_Position = vec4(0.0); }");
-    attach(program, GL_FRAGMENT_SHADER, "#version 330 core\nout vec4 c;\nvoid main() { c = vec4(1.0); }");
+    attach(program, GL_VERTEX_SHADER,
+           "#version 330 core\nvoid main() { gl_Position = vec4(0.0); }");
+    attach(program, GL_FRAGMENT_SHADER,
+           "#version 330 core\nout vec4 c;\nvoid main() { c = vec4(1.0); }");
     glLinkProgram(program);
     return program;
 }
 
 // The GL objects one side (the host, or whoever runs after it) keeps bound.
 struct Objects {
-    Objects() : framebuffer(64, 64), program(makeProgram()) {
-        glGenVertexArrays(1, &vertexArray);
-        glGenBuffers(1, &arrayBuffer);
-        glGenBuffers(1, &elementBuffer);
-        glGenTextures(GLStateGuard::kTextureUnits, textures);
-    }
-    ~Objects() {
-        glDeleteProgram(program);
-        glDeleteVertexArrays(1, &vertexArray);
-        glDeleteBuffers(1, &arrayBuffer);
-        glDeleteBuffers(1, &elementBuffer);
-        glDeleteTextures(GLStateGuard::kTextureUnits, textures);
-    }
-    Objects(const Objects&) = delete;
-    Objects& operator=(const Objects&) = delete;
-
-    void bind() const {
-        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer.handle());
-        glUseProgram(program);
-        glBindVertexArray(vertexArray);
-        glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, elementBuffer);
-        for (int unit = 0; unit < GLStateGuard::kTextureUnits; ++unit) {
-            glActiveTexture(GL_TEXTURE0 + unit);
-            glBindTexture(GL_TEXTURE_2D, textures[unit]);
+        Objects() : framebuffer(64, 64), program(makeProgram()) {
+            glGenVertexArrays(1, &vertexArray);
+            glGenBuffers(1, &arrayBuffer);
+            glGenBuffers(1, &elementBuffer);
+            glGenTextures(static_cast<GLsizei>(textures.size()), textures.data());
         }
-    }
+        ~Objects() {
+            glDeleteProgram(program);
+            glDeleteVertexArrays(1, &vertexArray);
+            glDeleteBuffers(1, &arrayBuffer);
+            glDeleteBuffers(1, &elementBuffer);
+            glDeleteTextures(static_cast<GLsizei>(textures.size()), textures.data());
+        }
+        Objects(const Objects&) = delete;
+        Objects& operator=(const Objects&) = delete;
 
-    GLFramebuffer framebuffer;
-    GLuint program = 0;
-    GLuint vertexArray = 0;
-    GLuint arrayBuffer = 0;
-    GLuint elementBuffer = 0;
-    GLuint textures[GLStateGuard::kTextureUnits] = {};
+        void bind() const {
+            glBindFramebuffer(GL_FRAMEBUFFER, framebuffer.handle());
+            glUseProgram(program);
+            glBindVertexArray(vertexArray);
+            glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer);
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, elementBuffer);
+            for (int unit = 0; unit < GLStateGuard::kTextureUnits; ++unit) {
+                glActiveTexture(GL_TEXTURE0 + unit);
+                glBindTexture(GL_TEXTURE_2D, textures[static_cast<std::size_t>(unit)]);
+            }
+        }
+
+        GLFramebuffer framebuffer;
+        GLuint program = 0;
+        GLuint vertexArray = 0;
+        GLuint arrayBuffer = 0;
+        GLuint elementBuffer = 0;
+        std::array<GLuint, GLStateGuard::kTextureUnits> textures{};
 };
 
 void setEnabled(const GLenum capability, const bool enabled) {
@@ -112,8 +115,6 @@ void setEnabled(const GLenum capability, const bool enabled) {
         glEnable(capability);
     else
         glDisable(capability);
-}
-
 }
 
 class GLStateGuardTest : public ContextTest {
@@ -218,11 +219,13 @@ TEST_F(GLStateGuardTest, ChangesNothing_WhenCapturing) {
 }
 
 TEST_F(GLStateGuardTest, RestoresEveryValue_WhenExceptionIsThrown) {
-    EXPECT_THROW({
-        const GLStateGuard guard;
-        disturbState();
-        throw std::runtime_error("render failed");
-    }, std::runtime_error);
+    EXPECT_THROW(
+        {
+            const GLStateGuard guard;
+            disturbState();
+            throw std::runtime_error("render failed");
+        },
+        std::runtime_error);
     expectHostStateIntact();
 }
 
@@ -351,3 +354,5 @@ TEST_F(GLStateGuardTest, DISABLED_CullingModeIsIntact_AfterMaterialRender) {
     EXPECT_EQ(query(GL_CULL_FACE_MODE), std::vector<float>{GL_FRONT});
     EXPECT_EQ(query(GL_FRONT_FACE), std::vector<float>{GL_CW});
 }
+
+} // namespace

@@ -21,8 +21,7 @@
 
 using shimera::Contrast;
 
-Contrast::Contrast(const float contrastFactor)
-    : m_contrastFactor(contrastFactor) {
+Contrast::Contrast(const float contrastFactor) : m_contrastFactor(contrastFactor) {
     m_processor = std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"),
                                                     generatedShader("contrast.frag"));
 }

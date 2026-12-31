@@ -30,8 +30,6 @@ void main() {
 }
 )";
 
-}
-
 class GLMeshTest : public ContextTest {
     protected:
         void SetUp() override {
@@ -109,3 +107,5 @@ TEST_F(GLMeshTest, DISABLED_Throws_WhenTriangleIsIncomplete) {
     EXPECT_THROW(GLMesh(kPositions, kNormals, {0, 1}), std::runtime_error);
     EXPECT_THROW(GLMesh({0.0f, 0.0f}, {0.0f, 0.0f}, kIndices), std::runtime_error);
 }
+
+} // namespace

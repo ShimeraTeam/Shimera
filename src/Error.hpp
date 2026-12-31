@@ -28,4 +28,4 @@ class InitError final : public std::runtime_error {
         explicit InitError(const std::string& message) : std::runtime_error(message) {}
 };
 
-}
+} // namespace shimera

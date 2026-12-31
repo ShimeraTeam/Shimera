@@ -38,4 +38,4 @@ class ColorTint final : public ShaderEffect<ColorTint> {
         Vec3<float> m_tint;
 };
 
-}
+} // namespace shimera

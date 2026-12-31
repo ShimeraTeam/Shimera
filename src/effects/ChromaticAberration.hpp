@@ -22,18 +22,16 @@ namespace shimera {
 
 class ChromaticAberration : public ShaderEffect<ChromaticAberration> {
     public:
-        explicit ChromaticAberration(float strength = 1.0f,
-            bool radius = false,
-            float contrast = 2.0f,
-            int samples = 20);
+        explicit ChromaticAberration(float strength = 1.0f, bool radius = false,
+                                     float contrast = 2.0f, int samples = 20);
 
         void updateUniforms() override;
         [[nodiscard]] std::string getName() const override { return "ChromaticAberration"; }
 
-        ChromaticAberration &withStrength(float s);
-        ChromaticAberration &withRadius(bool r);
-        ChromaticAberration &withContrast(float c);
-        ChromaticAberration &withSamples(int s);
+        ChromaticAberration& withStrength(float s);
+        ChromaticAberration& withRadius(bool r);
+        ChromaticAberration& withContrast(float c);
+        ChromaticAberration& withSamples(int s);
 
         [[nodiscard]] float getStrength() const { return m_uStrength; }
         [[nodiscard]] bool getRadius() const { return m_uRadius; }
@@ -47,4 +45,4 @@ class ChromaticAberration : public ShaderEffect<ChromaticAberration> {
         int m_uSamples = 20;
 };
 
-}
+} // namespace shimera

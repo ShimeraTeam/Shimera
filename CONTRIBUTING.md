@@ -101,11 +101,14 @@ The full list of prefixes, types and the pre-commit hooks setup is described in 
 
 ## Code Style
 
-- Follow the existing style in the file you are editing.
+- Follow the existing style in the file you are editing (naming, structure, comments).
 - Prefer clear names and small functions.
 - Keep public headers minimal and stable.
-- Avoid unrelated formatting changes.
+- Do not mix formatting changes with other changes in the same commit.
 - If a change affects multiple backends, keep the behavior consistent across them.
+
+> [!NOTE]
+> Formatting and static analysis use [clang-format](.clang-format) and [clang-tidy](.clang-tidy), version 23 (same as the CI). The [pre-commit hooks](https://shimerateam.github.io/Docs/contributor/git_workflow.html) run them on every commit, and the lint check must pass before a pull request can be merged.
 
 For more information on code standards and practices, see the [Coding Standards](https://shimerateam.github.io/Docs/contributor/code_standards.html) documentation.
 

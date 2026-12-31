@@ -22,10 +22,10 @@
 using shimera::GLTexture;
 using shimera::Bloom;
 
-Bloom::Bloom(const float threshold, const float knee, const float intensity,
-                   const float blurSigma, const int blurSamples)
-    : m_threshold(threshold), m_knee(knee), m_intensity(intensity),
-      m_blurSigma(blurSigma), m_blurSamples(blurSamples) {
+Bloom::Bloom(const float threshold, const float knee, const float intensity, const float blurSigma,
+             const int blurSamples)
+    : m_threshold(threshold), m_knee(knee), m_intensity(intensity), m_blurSigma(blurSigma),
+      m_blurSamples(blurSamples) {
     m_processor = std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"),
                                                     generatedShader("bloom.frag"));
 }

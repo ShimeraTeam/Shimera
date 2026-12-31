@@ -4,6 +4,8 @@
 
 using namespace shimera;
 
+namespace {
+
 /* Disabled because it hangs: without a context glGetError() never stops returning */
 TEST(GLFramebuffer, DISABLED_CreateFrameBufferWithoutContext) {
     EXPECT_THROW(GLFramebuffer(800, 600), std::runtime_error);
@@ -29,3 +31,5 @@ TEST_F(ContextTest, ResizeFrameBufferWithBadSize) {
     EXPECT_EQ(framebuffer.width(), 800);
     EXPECT_EQ(framebuffer.height(), 600);
 }
+
+} // namespace

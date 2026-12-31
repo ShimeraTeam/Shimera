@@ -22,8 +22,8 @@
 using shimera::Fresnel;
 using shimera::Vec3;
 
-Fresnel::Fresnel(const Vec3<float> color, const float power,
-                 const float reflectance, const float intensity)
+Fresnel::Fresnel(const Vec3<float> color, const float power, const float reflectance,
+                 const float intensity)
     : m_color(color), m_power(power), m_reflectance(reflectance), m_intensity(intensity) {
     m_shader = GLShader::fromFiles(materialShader("fresnel.vert"), materialShader("fresnel.frag"));
 }

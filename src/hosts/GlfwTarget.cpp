@@ -28,7 +28,7 @@ GlfwTarget::GlfwTarget(const int width, const int height, const bool samplableDe
 
 void GlfwTarget::begin() {
     m_previousFramebuffer = currentDrawFramebuffer();
-    GLC(glGetIntegerv(GL_VIEWPORT, m_previousViewport));
+    GLC(glGetIntegerv(GL_VIEWPORT, m_previousViewport.data()));
 
     m_framebuffer.bind();
     GLC(glViewport(0, 0, m_framebuffer.width(), m_framebuffer.height()));
@@ -36,8 +36,8 @@ void GlfwTarget::begin() {
 
 void GlfwTarget::end() {
     bindFramebuffer(m_previousFramebuffer);
-    GLC(glViewport(m_previousViewport[0], m_previousViewport[1],
-                   m_previousViewport[2], m_previousViewport[3]));
+    GLC(glViewport(m_previousViewport[0], m_previousViewport[1], m_previousViewport[2],
+                   m_previousViewport[3]));
 }
 
 void GlfwTarget::resize(const int width, const int height) {

@@ -21,8 +21,7 @@
 
 using shimera::Saturation;
 
-Saturation::Saturation(const float saturationFactor)
-    : m_saturationFactor(saturationFactor) {
+Saturation::Saturation(const float saturationFactor) : m_saturationFactor(saturationFactor) {
     m_processor = std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"),
                                                     generatedShader("saturation.frag"));
 }

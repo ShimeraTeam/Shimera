@@ -52,7 +52,7 @@ class EffectPipeline {
         template<typename TEffect, typename... Args>
         EffectPipeline& add(Args&&... args) {
             static_assert(std::is_base_of_v<Effect, TEffect>,
-                "EffectPipeline::add<T> requires T to derive from shimera::Effect");
+                          "EffectPipeline::add<T> requires T to derive from shimera::Effect");
             auto effect = std::make_unique<TEffect>(std::forward<Args>(args)...);
             effect->resize(m_width, m_height);
             effect->setPipelineHdr(m_hdr);
@@ -70,7 +70,7 @@ class EffectPipeline {
         template<typename TEffect>
         TEffect& get(const std::size_t index = 0) {
             std::size_t count = 0;
-            for (auto& fx : m_effects) {
+            for (const auto& fx : m_effects) {
                 if (auto* effect = dynamic_cast<TEffect*>(fx.get())) {
                     if (count == index)
                         return *effect;
@@ -78,13 +78,14 @@ class EffectPipeline {
                 }
             }
             throw std::out_of_range("shimera: no such effect in the pipeline at index "
-                + std::to_string(index));
+                                    + std::to_string(index));
         }
 
         // Renders into whatever framebuffer is bound when called.
         void render(const GLTexture& input, const GLTexture* depth = nullptr);
         // Renders into `target`.
-        void render(const GLTexture& input, GLFramebuffer& target, const GLTexture* depth = nullptr);
+        void render(const GLTexture& input, GLFramebuffer& target,
+                    const GLTexture* depth = nullptr);
 
         /* Takes the scene straight from a host target, depth included when the host has it.
          * This is the call users actually write. IHostTarget names no host library, so
@@ -115,4 +116,4 @@ class EffectPipeline {
         bool m_autoTonemap = true;
 };
 
-}
+} // namespace shimera

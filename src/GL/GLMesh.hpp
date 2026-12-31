@@ -31,8 +31,7 @@ namespace shimera {
  */
 class GLMesh {
     public:
-        GLMesh(const std::vector<float>& positions,
-               const std::vector<float>& normals,
+        GLMesh(const std::vector<float>& positions, const std::vector<float>& normals,
                const std::vector<unsigned int>& indices);
         ~GLMesh();
 
@@ -54,4 +53,4 @@ class GLMesh {
         unsigned int m_indexCount = 0;
 };
 
-}
+} // namespace shimera

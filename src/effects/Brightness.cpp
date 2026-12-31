@@ -21,8 +21,7 @@
 
 using shimera::Brightness;
 
-Brightness::Brightness(const float strength)
-    : m_strength(strength) {
+Brightness::Brightness(const float strength) : m_strength(strength) {
     m_processor = std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"),
                                                     generatedShader("brightness.frag"));
 }

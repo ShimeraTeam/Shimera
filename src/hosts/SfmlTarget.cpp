@@ -31,7 +31,8 @@ SfmlTarget::SfmlTarget(sf::RenderWindow& window, const int width, const int heig
 
 void SfmlTarget::begin() {
     if (!m_renderTexture.setActive(true))
-        throw std::runtime_error("shimera: SfmlTarget::begin() could not activate the render texture");
+        throw std::runtime_error(
+            "shimera: SfmlTarget::begin() could not activate the render texture");
 
     /* SFML's clear() only touches colour, so without this a material's depth test reads
      * whatever was in the buffer last frame and the mesh either vanishes or self-occludes. */
@@ -62,9 +63,10 @@ void SfmlTarget::resize(const int width, const int height) {
     settings.depthBits = 24;
     settings.stencilBits = 8;
 
-    if (!m_renderTexture.resize({static_cast<unsigned>(width), static_cast<unsigned>(height)}, settings))
-        throw std::runtime_error("shimera: SfmlTarget could not resize to "
-            + std::to_string(width) + "x" + std::to_string(height));
+    if (!m_renderTexture.resize({static_cast<unsigned>(width), static_cast<unsigned>(height)},
+                                settings))
+        throw std::runtime_error("shimera: SfmlTarget could not resize to " + std::to_string(width)
+                                 + "x" + std::to_string(height));
 
     /* SFML may hand back a different texture after a resize, so reassign rather
     than assuming that the handle is correct. */

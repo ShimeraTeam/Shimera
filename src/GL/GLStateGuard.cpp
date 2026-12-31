@@ -85,8 +85,8 @@ void GLStateGuard::capture() {
     }
     GLC(glActiveTexture(static_cast<GLenum>(m_activeTexture)));
 
-    GLC(glGetIntegerv(GL_VIEWPORT, m_viewport));
-    GLC(glGetFloatv(GL_COLOR_CLEAR_VALUE, m_clearColor));
+    GLC(glGetIntegerv(GL_VIEWPORT, m_viewport.data()));
+    GLC(glGetFloatv(GL_COLOR_CLEAR_VALUE, m_clearColor.data()));
 }
 
 void GLStateGuard::restore() const {
@@ -107,7 +107,8 @@ void GLStateGuard::restore() const {
     GLC(glUseProgram(static_cast<GLuint>(m_program)));
 
     GLC(glBlendFuncSeparate(static_cast<GLenum>(m_blendSrcRGB), static_cast<GLenum>(m_blendDstRGB),
-                            static_cast<GLenum>(m_blendSrcAlpha), static_cast<GLenum>(m_blendDstAlpha)));
+                            static_cast<GLenum>(m_blendSrcAlpha),
+                            static_cast<GLenum>(m_blendDstAlpha)));
     GLC(glBlendEquationSeparate(static_cast<GLenum>(m_blendEquationRGB),
                                 static_cast<GLenum>(m_blendEquationAlpha)));
 

@@ -18,10 +18,9 @@ void fill(const GLFramebuffer& framebuffer, const float value) {
 float centreRed(const GLFramebuffer& framebuffer) {
     std::array<float, 4> pixel{};
     framebuffer.bind();
-    glReadPixels(framebuffer.width() / 2, framebuffer.height() / 2, 1, 1, GL_RGBA, GL_FLOAT, pixel.data());
+    glReadPixels(framebuffer.width() / 2, framebuffer.height() / 2, 1, 1, GL_RGBA, GL_FLOAT,
+                 pixel.data());
     return pixel[0];
-}
-
 }
 
 TEST(EffectPipeline, CreateEffectPipelineWithoutContext) {
@@ -134,7 +133,8 @@ TEST_F(ContextTest, SetHdrReachesEveryEffect) {
 /* The first effect outputs (4 + 1) / 2 = 2.5. LDR clamps it to 1, so the second one outputs 1.
  * HDR keeps it, so the second one outputs (2.5 + 1) / 2 = 1.75. */
 TEST_F(ContextTest, SetHdrBetweenFrames) {
-    const GLFramebuffer input(kWidth, kHeight, GLFramebuffer::Depth::None, GLTexture::Format::ColorHDR);
+    const GLFramebuffer input(kWidth, kHeight, GLFramebuffer::Depth::None,
+                              GLTexture::Format::ColorHDR);
     GLFramebuffer target(kWidth, kHeight, GLFramebuffer::Depth::None, GLTexture::Format::ColorHDR);
     fill(input, 4.0f);
     EffectPipeline pipeline(kWidth, kHeight);
@@ -157,7 +157,8 @@ TEST_F(ContextTest, SetHdrBetweenFrames) {
 }
 
 TEST_F(ContextTest, HdrPipelineTonemapsItsOutput) {
-    const GLFramebuffer input(kWidth, kHeight, GLFramebuffer::Depth::None, GLTexture::Format::ColorHDR);
+    const GLFramebuffer input(kWidth, kHeight, GLFramebuffer::Depth::None,
+                              GLTexture::Format::ColorHDR);
     GLFramebuffer target(kWidth, kHeight, GLFramebuffer::Depth::None, GLTexture::Format::ColorHDR);
     fill(input, 4.0f);
     EffectPipeline pipeline(kWidth, kHeight, true);
@@ -172,3 +173,5 @@ TEST_F(ContextTest, HdrPipelineTonemapsItsOutput) {
     pipeline.render(input.color(), target);
     EXPECT_FLOAT_EQ(centreRed(target), 2.5f); // (4 + 1) / 2, not tonemapped
 }
+
+} // namespace

@@ -27,8 +27,8 @@ void shimera::clearGLErrors() {
 
 bool shimera::logGLCall(const char* function, const char* file, const int line) {
     while (const GLenum error = glGetError()) {
-        std::cerr << "[OpenGL ERROR] (" << error << "): " << function
-                  << " -> " << file << ":" << line << '\n';
+        std::cerr << "[OpenGL ERROR] (" << error << "): " << function << " -> " << file << ":"
+                  << line << '\n';
         return false;
     }
     return true;

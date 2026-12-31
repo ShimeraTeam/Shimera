@@ -37,7 +37,7 @@ using shimera::GLShader;
 
 namespace {
 
-std::string stageName(const uint32_t stage) {
+std::string_view stageName(const uint32_t stage) {
     return stage == GL_VERTEX_SHADER ? "vertex" : "fragment";
 }
 
@@ -57,12 +57,13 @@ std::string infoLog(const uint32_t object, const bool isProgram) {
     } else {
         GLC(glGetShaderInfoLog(object, length, &length, buffer.data()));
     }
-    return std::string(buffer.data(), static_cast<size_t>(length));
+    return {buffer.data(), static_cast<size_t>(length)};
 }
 
 } // namespace
 
-std::unique_ptr<GLShader> GLShader::fromFiles(const std::string& vertPath, const std::string& fragPath) {
+std::unique_ptr<GLShader> GLShader::fromFiles(const std::string& vertPath,
+                                              const std::string& fragPath) {
     // Name the file that is actually missing, rather than letting an empty source turn
     // into a baffling compile error further down.
     const std::optional<std::string> vert = readTextFile(vertPath);
@@ -82,7 +83,8 @@ std::unique_ptr<GLShader> GLShader::fromMemory(const std::string_view vertSource
     return std::unique_ptr<GLShader>(new GLShader(vertSource, fragSource, std::move(name)));
 }
 
-GLShader::GLShader(const std::string_view vertSource, const std::string_view fragSource, std::string name)
+GLShader::GLShader(const std::string_view vertSource, const std::string_view fragSource,
+                   std::string name)
     : m_name(std::move(name)) {
     /* Linking ends with this program bound (the sampler unit is set through it). The host
      * caches which program it believes is current, so creation restores theirs on exit. */
@@ -120,7 +122,7 @@ GLShader::GLShader(const std::string_view vertSource, const std::string_view fra
     m_blocks = UniformBlock::discoverAll(m_program);
 
     /* Every post-processing shader samples the scene from unit 0. Setting it once here
-    * means effects never have to remember to. */
+     * means effects never have to remember to. */
     bind();
     if (const int location = uniformLocation("u_screenTexture"); location != -1) {
         GLC(glUniform1i(location, 0));
@@ -133,8 +135,10 @@ GLShader::~GLShader() {
     }
 }
 
-uint32_t GLShader::compile(const uint32_t stage, const std::string_view source, const std::string& name) {
-    GLC(const uint32_t id = glCreateShader(stage));
+uint32_t GLShader::compile(const uint32_t stage, const std::string_view source,
+                           const std::string& name) {
+    uint32_t id = 0;
+    GLC(id = glCreateShader(stage));
 
     const char* data = source.data();
     const auto length = static_cast<int>(source.size());
@@ -146,8 +150,8 @@ uint32_t GLShader::compile(const uint32_t stage, const std::string_view source, 
     if (compiled == GL_FALSE) {
         const std::string log = infoLog(id, false);
         GLC(glDeleteShader(id));
-        throw std::runtime_error(
-            "shimera: failed to compile " + stageName(stage) + " shader '" + name + "':\n" + log);
+        throw std::runtime_error("shimera: failed to compile " + std::string(stageName(stage))
+                                 + " shader '" + name + "':\n" + log);
     }
     return id;
 }
@@ -164,7 +168,8 @@ int GLShader::uniformLocation(const std::string& uniform) {
     if (const auto it = m_uniformCache.find(uniform); it != m_uniformCache.end()) {
         return it->second;
     }
-    GLC(const int location = glGetUniformLocation(m_program, uniform.c_str()));
+    int location = -1;
+    GLC(location = glGetUniformLocation(m_program, uniform.c_str()));
     m_uniformCache[uniform] = location;
     return location;
 }
@@ -187,24 +192,27 @@ bool GLShader::trySetUniform(const std::string& name, const UniformValue& value)
 
     bind();
 
-    // Lambda replaced by explicit template parameter (`auto&& val` was replaced by `<typename T0>(T0&& val)`)
-    std::visit([location]<typename T0>(T0&& val) {
-        using T = std::decay_t<T0>;
-        if constexpr (std::is_same_v<T, float>) {
-            GLC(glUniform1f(location, val));
-        } else if constexpr (std::is_same_v<T, int>) {
-            GLC(glUniform1i(location, val));
-        } else if constexpr (std::is_same_v<T, Vec2<float>>) {
-            GLC(glUniform2f(location, val.x, val.y));
-        } else if constexpr (std::is_same_v<T, Vec3<float>>) {
-            GLC(glUniform3f(location, val.x, val.y, val.z));
-        } else if constexpr (std::is_same_v<T, Vec4<float>>) {
-            GLC(glUniform4f(location, val.x, val.y, val.z, val.w));
-        } else if constexpr (std::is_same_v<T, Vec4<int>>) {
-            GLC(glUniform4i(location, val.x, val.y, val.z, val.w));
-        } else if constexpr (std::is_same_v<T, Mat4>) {
-            GLC(glUniformMatrix4fv(location, 1, GL_FALSE, val.m));
-        }
-    }, value);
+    // Lambda replaced by explicit template parameter (`auto&& val` was replaced by `<typename
+    // T0>(T0&& val)`)
+    std::visit(
+        [location]<typename T0>(T0&& val) {
+            using T = std::decay_t<T0>;
+            if constexpr (std::is_same_v<T, float>) {
+                GLC(glUniform1f(location, val));
+            } else if constexpr (std::is_same_v<T, int>) {
+                GLC(glUniform1i(location, val));
+            } else if constexpr (std::is_same_v<T, Vec2<float>>) {
+                GLC(glUniform2f(location, val.x, val.y));
+            } else if constexpr (std::is_same_v<T, Vec3<float>>) {
+                GLC(glUniform3f(location, val.x, val.y, val.z));
+            } else if constexpr (std::is_same_v<T, Vec4<float>>) {
+                GLC(glUniform4f(location, val.x, val.y, val.z, val.w));
+            } else if constexpr (std::is_same_v<T, Vec4<int>>) {
+                GLC(glUniform4i(location, val.x, val.y, val.z, val.w));
+            } else if constexpr (std::is_same_v<T, Mat4>) {
+                GLC(glUniformMatrix4fv(location, 1, GL_FALSE, val.m.data()));
+            }
+        },
+        value);
     return true;
 }

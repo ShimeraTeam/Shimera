@@ -27,4 +27,4 @@ namespace shimera {
  * or `std::nullopt` if an error occurred (file does not exist). */
 EXPORT [[nodiscard]] std::optional<std::string> readTextFile(const std::string& path);
 
-}
+} // namespace shimera

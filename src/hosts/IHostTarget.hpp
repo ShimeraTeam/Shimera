@@ -59,12 +59,14 @@ class IHostTarget {
          * `void* getNativeRenderTarget()` plus a user-side static_cast. The cast still
          * exists because the type is host-specific, but it lives in here now and the user
          * writes scene.native<sf::RenderTexture>()->draw(sprite). */
-        template <typename T>
-        T* native() { return static_cast<T*>(nativeHandle()); }
+        template<typename T>
+        T* native() {
+            return static_cast<T*>(nativeHandle());
+        }
 
     protected:
         // Templates cannot be virtual, hence the untyped hook behind native<T>().
         virtual void* nativeHandle() { return nullptr; }
 };
 
-}
+} // namespace shimera

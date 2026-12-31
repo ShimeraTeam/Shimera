@@ -2,6 +2,8 @@
 
 using namespace shimera;
 
+namespace {
+
 TEST_F(ContextTest, CreateHostTarget) {
     const auto scene = makeHostTarget(kWidth, kHeight);
     EXPECT_NE(scene->getColor().getHandle(), 0u);
@@ -57,3 +59,5 @@ TEST_F(ContextTest, RenderAfterResize) {
     scene->end();
     EXPECT_NO_THROW(pipeline.render(*scene));
 }
+
+} // namespace

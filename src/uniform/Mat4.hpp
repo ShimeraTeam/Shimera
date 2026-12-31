@@ -17,18 +17,20 @@
 
 #pragma once
 
+#include <array>
+
 namespace shimera {
 
 struct Mat4 {
-    float m[16];
-    bool operator==(const Mat4& o) const;
+        std::array<float, 16> m;
+        bool operator==(const Mat4& o) const;
 
-    static Mat4 identity();
+        static Mat4 identity();
 
-    [[nodiscard]] Mat4 transposed() const;
-    // General inverse. A singular matrix returns the identity rather than NaNs.
-    [[nodiscard]] Mat4 inverse() const;
-    [[nodiscard]] Mat4 operator*(const Mat4& o) const;
+        [[nodiscard]] Mat4 transposed() const;
+        // General inverse. A singular matrix returns the identity rather than NaNs.
+        [[nodiscard]] Mat4 inverse() const;
+        [[nodiscard]] Mat4 operator*(const Mat4& o) const;
 };
 
-}
+} // namespace shimera

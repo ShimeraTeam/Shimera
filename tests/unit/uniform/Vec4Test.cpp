@@ -4,6 +4,8 @@
 
 using namespace shimera;
 
+namespace {
+
 TEST(Vec4, StoresItsComponents) {
     constexpr Vec4<float> v(1.0f, 2.0f, 3.0f, 4.0f);
     EXPECT_EQ(v.x, 1.0f);
@@ -23,3 +25,5 @@ TEST(Vec4, IsNotEqual_WhenAnyComponentDiffers) {
     EXPECT_FALSE(v == Vec4<float>(1.0f, 2.0f, 9.0f, 4.0f));
     EXPECT_FALSE(v == Vec4<float>(1.0f, 2.0f, 3.0f, 9.0f));
 }
+
+} // namespace

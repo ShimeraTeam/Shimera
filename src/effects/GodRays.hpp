@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -35,7 +36,7 @@ namespace shimera {
 class GodRays final : public ShaderEffect<GodRays> {
     public:
         // Replaces the image with one input or intermediate result, to check them separately.
-        enum class DebugMode {
+        enum class DebugMode : std::uint8_t {
             Off = 0,
             ShadowMap = 1,
             InScatter = 2,
@@ -45,22 +46,22 @@ class GodRays final : public ShaderEffect<GodRays> {
 
         // How the host encodes its depth textures. The defaults are OpenGL's.
         struct DepthConvention {
-            // The NDC depth range: [-1, 1] for OpenGL, [0, 1] for Vulkan, Metal and Direct3D.
-            enum class Range { NegOneToOne, ZeroToOne };
-            Range range = Range::NegOneToOne;
-            bool reversed = false;
-            bool flipY = false;
+                // The NDC depth range: [-1, 1] for OpenGL, [0, 1] for Vulkan, Metal and Direct3D.
+                enum class Range : std::uint8_t { NegOneToOne, ZeroToOne };
+                Range range = Range::NegOneToOne;
+                bool reversed = false;
+                bool flipY = false;
         };
 
         // Cost against quality of the march and of its blur, see withQuality().
         struct Quality {
-            float stepSize = 0.5f;
-            int minSteps = 8;
-            int maxSteps = 96;
-            bool jitter = true;
-            float resolutionScale = 0.5f;
-            bool blur = true;
-            int blurRadius = 4;
+                float stepSize = 0.5f;
+                int minSteps = 8;
+                int maxSteps = 96;
+                bool jitter = true;
+                float resolutionScale = 0.5f;
+                bool blur = true;
+                int blurRadius = 4;
         };
 
         GodRays();
@@ -105,7 +106,8 @@ class GodRays final : public ShaderEffect<GodRays> {
         /* One sample every stepSize world units within [minSteps, maxSteps], always maxSteps when
          * stepSize is 0. resolutionScale is clamped to [0.1, 1] and blurRadius to [1, 16]. */
         GodRays& withQuality(Quality quality);
-        // LightSpace shows surfaces outside the shadow map in blue, in shadow in red, lit in yellow.
+        // LightSpace shows surfaces outside the shadow map in blue, in shadow in red, lit in
+        // yellow.
         GodRays& withDebugMode(DebugMode mode);
 
         // Values as set: clamping only happens when they are uploaded.
@@ -131,7 +133,8 @@ class GodRays final : public ShaderEffect<GodRays> {
         [[nodiscard]] DebugMode getDebugMode() const { return m_debugMode; }
 
     private:
-        // March, blur, resolve. Blending is turned off: the march stores the transmittance in alpha.
+        // March, blur, resolve. Blending is turned off: the march stores the transmittance in
+        // alpha.
         void renderImpl(const GLTexture& input, uint32_t target);
         // The uniforms shared by the march and the resolve.
         void uploadParams(GLPostProcessor& pass) const;
@@ -165,4 +168,4 @@ class GodRays final : public ShaderEffect<GodRays> {
         DebugMode m_debugMode = DebugMode::Off;
 };
 
-}
+} // namespace shimera

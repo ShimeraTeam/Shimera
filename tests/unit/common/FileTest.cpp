@@ -31,8 +31,6 @@ class TempFile {
         std::filesystem::path m_path;
 };
 
-}
-
 TEST(File, ReturnsWholeContent_WhenFileExists) {
     const std::string content = "#version 330 core\nvoid main() {}\n";
     const TempFile file(content);
@@ -45,6 +43,9 @@ TEST(File, ReturnsEmptyString_WhenFileIsEmpty) {
 }
 
 TEST(File, ReturnsNullopt_WhenFileIsMissing) {
-    const auto missing = std::filesystem::temp_directory_path() / "shimera_this_file_does_not_exist.txt";
+    const auto missing =
+        std::filesystem::temp_directory_path() / "shimera_this_file_does_not_exist.txt";
     EXPECT_EQ(readTextFile(missing.string()), std::nullopt);
 }
+
+} // namespace

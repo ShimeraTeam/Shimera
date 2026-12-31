@@ -37,8 +37,10 @@ namespace shimera {
 class GLShader {
     public:
         // Both throw std::runtime_error carrying the shader name and the GL info log.
-        static std::unique_ptr<GLShader> fromFiles(const std::string& vertPath, const std::string& fragPath);
-        static std::unique_ptr<GLShader> fromMemory(std::string_view vertSource, std::string_view fragSource,
+        static std::unique_ptr<GLShader> fromFiles(const std::string& vertPath,
+                                                   const std::string& fragPath);
+        static std::unique_ptr<GLShader> fromMemory(std::string_view vertSource,
+                                                    std::string_view fragSource,
                                                     std::string name = "<memory>");
 
         ~GLShader();
@@ -72,4 +74,4 @@ class GLShader {
         std::vector<UniformBlock> m_blocks;
 };
 
-}
+} // namespace shimera

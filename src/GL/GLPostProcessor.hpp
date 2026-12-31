@@ -63,8 +63,8 @@ class GLPostProcessor {
         void initializeQuad();
 
         struct ExtraTexture {
-            int unit;
-            uint32_t handle;
+                int unit;
+                uint32_t handle;
         };
 
         uint32_t m_vao = 0;
@@ -74,4 +74,4 @@ class GLPostProcessor {
         std::vector<ExtraTexture> m_extraTextures;
 };
 
-}
+} // namespace shimera

@@ -29,37 +29,36 @@
 
 /* A standalone SDL3 example */
 class SdlMain {
-public:
-    SdlMain() = default;
-    ~SdlMain();
+    public:
+        SdlMain() = default;
+        ~SdlMain();
 
-    SdlMain(const SdlMain&) = delete;
-    SdlMain& operator=(const SdlMain&) = delete;
+        SdlMain(const SdlMain&) = delete;
+        SdlMain& operator=(const SdlMain&) = delete;
 
+        bool init(const char* title, int width, int height);
 
-    bool init(const char* title, int width, int height);
+        void run();
 
-    void run();
+    private:
+        bool loadBackground(const char* path);
+        void resize(int width, int height);
 
-private:
-    bool loadBackground(const char* path);
-    void resize(int width, int height);
+        void draw();
+        void drawBackground() const;
+        void drawRectangle(const SDL_FRect& rect) const;
+        void drawSphere();
 
-    void draw();
-    void drawBackground() const;
-    void drawRectangle(const SDL_FRect& rect) const;
-    void drawSphere();
+        SDL_Window* m_window = nullptr;
+        SDL_Renderer* m_renderer = nullptr;
+        SDL_Texture* m_background = nullptr;
+        bool m_running = true;
 
-    SDL_Window* m_window = nullptr;
-    SDL_Renderer* m_renderer = nullptr;
-    SDL_Texture* m_background = nullptr;
-    bool m_running = true;
+        std::optional<shimera::Context> m_context;
+        std::optional<shimera::SdlTarget> m_scene;
+        std::optional<shimera::EffectPipeline> m_fx;
 
-    std::optional<shimera::Context> m_context;
-    std::optional<shimera::SdlTarget> m_scene;
-    std::optional<shimera::EffectPipeline> m_fx;
-
-    // A 3D sphere in the 2D scene (yes it is possible)
-    std::optional<shimera::GLMesh> m_sphere;
-    std::optional<shimera::Fresnel> m_fresnel;
+        // A 3D sphere in the 2D scene (yes it is possible)
+        std::optional<shimera::GLMesh> m_sphere;
+        std::optional<shimera::Fresnel> m_fresnel;
 };

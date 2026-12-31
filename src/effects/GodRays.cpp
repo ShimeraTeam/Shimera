@@ -82,11 +82,10 @@ void GodRays::fitMarchTarget() {
 void GodRays::blurMarch(const Vec2<float>& marchSize) {
     const std::string v = "u_view";
     m_blurPass->trySetUniform(member(v, "u_vp_invProjection"), m_camera.projection.inverse());
-    m_blurPass->trySetUniform(member(v, "u_vp_depth"), Vec4(
-        m_depthConvention.range == DepthConvention::Range::NegOneToOne ? 0 : 1,
-        m_depthConvention.reversed ? 1 : 0,
-        m_depthConvention.flipY ? 1 : 0,
-        0));
+    m_blurPass->trySetUniform(
+        member(v, "u_vp_depth"),
+        Vec4(m_depthConvention.range == DepthConvention::Range::NegOneToOne ? 0 : 1,
+             m_depthConvention.reversed ? 1 : 0, m_depthConvention.flipY ? 1 : 0, 0));
     m_blurPass->setUniform("u_marchResolution", marchSize);
     m_blurPass->setUniform("u_screenResolution", m_resolution);
     m_blurPass->setUniform("u_blurRadius", std::clamp(m_quality.blurRadius, 1, 16));
@@ -115,9 +114,10 @@ void GodRays::render(const GLTexture& input, GLFramebuffer& target) {
 }
 
 Vec3<float> GodRays::getLightDirection() const {
-    const float* m = m_lightCamera.view.m;
+    const auto& m = m_lightCamera.view.m;
     const Vec3<float> toLight{m[2], m[6], m[10]};
-    const float len = std::sqrt(toLight.x * toLight.x + toLight.y * toLight.y + toLight.z * toLight.z);
+    const float len =
+        std::sqrt((toLight.x * toLight.x) + (toLight.y * toLight.y) + (toLight.z * toLight.z));
     if (len < 1e-8f)
         return {0.0f, 1.0f, 0.0f};
     return {toLight.x / len, toLight.y / len, toLight.z / len};
@@ -127,27 +127,28 @@ void GodRays::uploadParams(GLPostProcessor& pass) const {
     const std::string p = "u_gr";
     pass.trySetUniform(member(p, "u_gp_lightColor"), xyz0(m_lightColor));
     pass.trySetUniform(member(p, "u_gp_toLight"), xyz0(getLightDirection()));
-    pass.trySetUniform(member(p, "u_gp_medium"), Vec4(m_scatteringColor.x, m_scatteringColor.y,
-                                                      m_scatteringColor.z, std::max(m_density, 0.0f)));
+    pass.trySetUniform(member(p, "u_gp_medium"),
+                       Vec4(m_scatteringColor.x, m_scatteringColor.y, m_scatteringColor.z,
+                            std::max(m_density, 0.0f)));
     pass.trySetUniform(member(p, "u_gp_ambient"), xyz0(m_ambient));
     pass.trySetUniform(member(p, "u_gp_march"), Vec4(std::max(m_maxDistance, 0.0f), m_shadowBias,
                                                      std::clamp(m_anisotropy, -0.999f, 0.999f),
                                                      std::max(m_quality.stepSize, 0.0f)));
-    pass.trySetUniform(member(p, "u_gp_composite"), Vec4(m_intensity, std::clamp(m_extinction, 0.0f, 1.0f),
-                                                         0.0f, 0.0f));
+    pass.trySetUniform(member(p, "u_gp_composite"),
+                       Vec4(m_intensity, std::clamp(m_extinction, 0.0f, 1.0f), 0.0f, 0.0f));
     const int maxSteps = std::max(m_quality.maxSteps, 1);
-    pass.trySetUniform(member(p, "u_gp_steps"), Vec4(std::clamp(m_quality.minSteps, 1, maxSteps), maxSteps,
-                                                     m_quality.jitter ? 1 : 0, 0));
+    pass.trySetUniform(member(p, "u_gp_steps"), Vec4(std::clamp(m_quality.minSteps, 1, maxSteps),
+                                                     maxSteps, m_quality.jitter ? 1 : 0, 0));
 
     const std::string v = "u_view";
     pass.trySetUniform(member(v, "u_vp_invProjection"), m_camera.projection.inverse());
     pass.trySetUniform(member(v, "u_vp_invView"), m_camera.view.inverse());
-    pass.trySetUniform(member(v, "u_vp_lightViewProjection"), m_lightCamera.projection * m_lightCamera.view);
-    pass.trySetUniform(member(v, "u_vp_depth"), Vec4(
-        m_depthConvention.range == DepthConvention::Range::NegOneToOne ? 0 : 1,
-        m_depthConvention.reversed ? 1 : 0,
-        m_depthConvention.flipY ? 1 : 0,
-        0));
+    pass.trySetUniform(member(v, "u_vp_lightViewProjection"),
+                       m_lightCamera.projection * m_lightCamera.view);
+    pass.trySetUniform(member(v, "u_vp_depth"),
+                       Vec4(m_depthConvention.range == DepthConvention::Range::NegOneToOne ? 0 : 1,
+                            m_depthConvention.reversed ? 1 : 0, m_depthConvention.flipY ? 1 : 0,
+                            0));
 }
 
 void GodRays::updateUniforms() {
@@ -163,8 +164,9 @@ void GodRays::renderImpl(const GLTexture& input, const uint32_t target) {
         throw std::runtime_error("shimera: effect 'GodRays' needs the scene depth. "
                                  "Pass it: pipeline.render(colour, &depth)");
     if (m_shadowMap == nullptr)
-        throw std::runtime_error("shimera: effect 'GodRays' needs a shadow map, the scene's depth "
-                                 "drawn from the light. Pass it: godRays.withShadowMap(depth, lightCamera)");
+        throw std::runtime_error(
+            "shimera: effect 'GodRays' needs a shadow map, the scene's depth "
+            "drawn from the light. Pass it: godRays.withShadowMap(depth, lightCamera)");
 
     const GLStateGuard guard;
     GLC(glDisable(GL_BLEND));

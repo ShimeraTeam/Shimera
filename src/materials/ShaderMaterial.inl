@@ -51,4 +51,4 @@ class ShaderMaterial : public Material {
         friend Derived;
 };
 
-}
+} // namespace shimera

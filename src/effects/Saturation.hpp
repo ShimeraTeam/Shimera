@@ -36,4 +36,4 @@ class Saturation final : public ShaderEffect<Saturation> {
         float m_saturationFactor;
 };
 
-}
+} // namespace shimera

@@ -36,9 +36,11 @@ SdlTarget::SdlTarget(SDL_Renderer& renderer, const int width, const int height)
     if (driver == nullptr || std::string_view(driver) != "opengl") {
         throw std::runtime_error(
             "shimera: SdlTarget needs an SDL_Renderer created with the \"opengl\" driver, "
-            "got \"" + std::string(driver ? driver : "<unknown>") + "\". Direct3D, Vulkan, "
-            "GPU and software renderers keep their textures where a GL core cannot sample "
-            "them. Create the renderer with SDL_CreateRenderer(window, \"opengl\").");
+            "got \""
+            + std::string(driver ? driver : "<unknown>")
+            + "\". Direct3D, Vulkan, "
+              "GPU and software renderers keep their textures where a GL core cannot sample "
+              "them. Create the renderer with SDL_CreateRenderer(window, \"opengl\").");
     }
 
     SdlTarget::resize(width, height);
@@ -61,7 +63,8 @@ void SdlTarget::begin() {
      * queued), so mid-frame raw GL, a material, render correctly in the scene like it should. */
     if (!SDL_SetRenderTarget(m_renderer, m_target))
         throw std::runtime_error(std::string("shimera: SdlTarget::begin() could not set the "
-            "render target: ") + SDL_GetError());
+                                             "render target: ")
+                                 + SDL_GetError());
 }
 
 void SdlTarget::end() {
@@ -71,20 +74,20 @@ void SdlTarget::end() {
      * composite. */
     if (!SDL_SetRenderTarget(m_renderer, nullptr))
         throw std::runtime_error(std::string("shimera: SdlTarget::end() could not restore the "
-            "render target: ") + SDL_GetError());
+                                             "render target: ")
+                                 + SDL_GetError());
 
-    /* Unflip. SDL draw the texture at the top-left of the screen, one inverted blit gives the pipeline
-     * its GL normal orientation every other host produces. Bindings are restored
-     * so SDL's own state cache stays like they were before. */
+    /* Unflip. SDL draw the texture at the top-left of the screen, one inverted blit gives the
+     * pipeline its GL normal orientation every other host produces. Bindings are restored so SDL's
+     * own state cache stays like they were before. */
     const uint32_t previous = currentDrawFramebuffer();
     int previousRead = 0;
     GLC(glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead));
 
     GLC(glBindFramebuffer(GL_READ_FRAMEBUFFER, m_sdlFbo));
     GLC(glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_scene->handle()));
-    GLC(glBlitFramebuffer(0, 0, m_width, m_height,
-                          0, m_height, m_width, 0,
-                          GL_COLOR_BUFFER_BIT, GL_NEAREST));
+    GLC(glBlitFramebuffer(0, 0, m_width, m_height, 0, m_height, m_width, 0, GL_COLOR_BUFFER_BIT,
+                          GL_NEAREST));
 
     GLC(glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<uint32_t>(previousRead)));
     bindFramebuffer(previous);
@@ -97,12 +100,12 @@ void SdlTarget::resize(const int width, const int height) {
     if (m_target != nullptr)
         SDL_DestroyTexture(m_target);
 
-    m_target = SDL_CreateTexture(m_renderer, SDL_PIXELFORMAT_RGBA32,
-                                 SDL_TEXTUREACCESS_TARGET, width, height);
+    m_target = SDL_CreateTexture(m_renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET,
+                                 width, height);
     if (m_target == nullptr)
         throw std::runtime_error(std::string("shimera: SdlTarget could not create a ")
-            + std::to_string(width) + "x" + std::to_string(height)
-            + " render target texture: " + SDL_GetError());
+                                 + std::to_string(width) + "x" + std::to_string(height)
+                                 + " render target texture: " + SDL_GetError());
 
     /* SDL tells us which GL texture backs the SDL_Texture,
      * and from here on it is a GLuint like any other host. */
@@ -111,8 +114,8 @@ void SdlTarget::resize(const int width, const int height) {
         SDL_GetNumberProperty(props, SDL_PROP_TEXTURE_OPENGL_TEXTURE_NUMBER, 0));
     if (handle == 0)
         throw std::runtime_error("shimera: the SDL renderer did not expose a GL texture "
-            "behind its render target (driver \""
-            + std::string(SDL_GetRendererName(m_renderer)) + "\")");
+                                 "behind its render target (driver \""
+                                 + std::string(SDL_GetRendererName(m_renderer)) + "\")");
 
     m_sdlColor.emplace(handle, width, height);
 
@@ -122,13 +125,13 @@ void SdlTarget::resize(const int width, const int height) {
 
     const uint32_t previous = currentDrawFramebuffer();
     GLC(glBindFramebuffer(GL_FRAMEBUFFER, m_sdlFbo));
-    GLC(glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
-                               GL_TEXTURE_2D, handle, 0));
+    GLC(glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, handle, 0));
     const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
     bindFramebuffer(previous);
     if (status != GL_FRAMEBUFFER_COMPLETE)
         throw std::runtime_error("shimera: could not wrap SDL's render target texture in a "
-            "framebuffer (status " + std::to_string(status) + ")");
+                                 "framebuffer (status "
+                                 + std::to_string(status) + ")");
 
     if (m_scene == nullptr)
         m_scene = std::make_unique<GLFramebuffer>(width, height);

@@ -21,9 +21,11 @@
 
 using shimera::Distortion;
 
-Distortion::Distortion(const float noiseScale, const float distortionStrength, const float timeScale)
+Distortion::Distortion(const float noiseScale, const float distortionStrength,
+                       const float timeScale)
     : m_noiseScale(noiseScale), m_distortionStrength(distortionStrength), m_timeScale(timeScale) {
-    m_processor = std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"), generatedShader("distortion.frag"));
+    m_processor = std::make_unique<GLPostProcessor>(generatedShader("postprocess.vert"),
+                                                    generatedShader("distortion.frag"));
 }
 
 void Distortion::updateUniforms() {

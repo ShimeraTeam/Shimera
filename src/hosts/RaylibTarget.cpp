@@ -47,12 +47,12 @@ void RaylibTarget::resize(const int width, const int height) {
     m_height = height;
 
     UnloadRenderTexture(m_renderTexture);
-    m_renderTexture = m_samplableDepth ? makeWithDepthTexture(width, height)
-                                       : LoadRenderTexture(width, height);
+    m_renderTexture =
+        m_samplableDepth ? makeWithDepthTexture(width, height) : LoadRenderTexture(width, height);
 
     if (m_renderTexture.texture.id == 0)
         throw std::runtime_error("shimera: RaylibTarget could not resize to "
-            + std::to_string(width) + "x" + std::to_string(height));
+                                 + std::to_string(width) + "x" + std::to_string(height));
 
     m_color.emplace(m_renderTexture.texture.id, width, height);
     if (m_samplableDepth)
@@ -61,13 +61,13 @@ void RaylibTarget::resize(const int width, const int height) {
 
 shimera::Camera RaylibTarget::cameraFromRaylib(const Vec3<float>& eyePosition) {
     const auto toMat4 = [](const Matrix& m) {
-        return Mat4{{m.m0, m.m1, m.m2, m.m3,
-                     m.m4, m.m5, m.m6, m.m7,
-                     m.m8, m.m9, m.m10, m.m11,
-                     m.m12, m.m13, m.m14, m.m15}};
+        return Mat4{
+            m.m0, m.m1, m.m2,  m.m3,  m.m4,  m.m5,  m.m6,  m.m7,
+            m.m8, m.m9, m.m10, m.m11, m.m12, m.m13, m.m14, m.m15,
+        };
     };
-    return Camera::fromMatrices(toMat4(rlGetMatrixModelview()),
-                                toMat4(rlGetMatrixProjection()), eyePosition);
+    return Camera::fromMatrices(toMat4(rlGetMatrixModelview()), toMat4(rlGetMatrixProjection()),
+                                eyePosition);
 }
 
 RenderTexture2D RaylibTarget::makeWithDepthTexture(const int width, const int height) {
@@ -86,8 +86,10 @@ RenderTexture2D RaylibTarget::makeWithDepthTexture(const int width, const int he
     target.depth.width = width;
     target.depth.height = height;
 
-    rlFramebufferAttach(target.id, target.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0);
-    rlFramebufferAttach(target.id, target.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0);
+    rlFramebufferAttach(target.id, target.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0,
+                        RL_ATTACHMENT_TEXTURE2D, 0);
+    rlFramebufferAttach(target.id, target.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D,
+                        0);
     rlDisableFramebuffer();
 
     return target;

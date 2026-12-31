@@ -28,16 +28,16 @@ using shimera::Mat4;
 namespace {
 
 glm::mat4 toGlm(const Mat4& source) {
-    return glm::make_mat4(source.m);
+    return glm::make_mat4(source.m.data());
 }
 
 Mat4 fromGlm(const glm::mat4& source) {
     Mat4 result{};
-    std::copy_n(glm::value_ptr(source), 16, result.m);
+    std::copy_n(glm::value_ptr(source), 16, result.m.begin());
     return result;
 }
 
-}
+} // namespace
 
 bool Mat4::operator==(const Mat4& o) const {
     for (int i = 0; i < 16; i++)
@@ -54,7 +54,7 @@ Mat4 Mat4::transposed() const {
     Mat4 result{};
     for (int c = 0; c < 4; ++c)
         for (int r = 0; r < 4; ++r)
-            result.m[r * 4 + c] = m[c * 4 + r];
+            result.m[(r * 4) + c] = m[(c * 4) + r];
     return result;
 }
 

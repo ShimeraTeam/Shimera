@@ -26,11 +26,11 @@
 
 namespace shimera {
 
-template <typename T>
+template<typename T>
 class Uniform {
     public:
         Uniform(unsigned int shaderId, const std::string& name, T value)
-            : m_name(name), m_value(value), m_location(-1) {
+            : m_name(name), m_value(value) {
             GLC(m_location = glGetUniformLocation(shaderId, name.c_str()));
             if (m_location == -1) {
                 throw std::runtime_error("Uniform '" + name + "' not found in shader program.");
@@ -46,9 +46,7 @@ class Uniform {
             return *this;
         }
 
-        T operator+(const T& increment) {
-            return this->m_value + increment;
-        }
+        T operator+(const T& increment) { return this->m_value + increment; }
 
         Uniform& operator+=(const T& increment) {
             T newValue = *this + increment;
@@ -61,7 +59,7 @@ class Uniform {
         std::string m_name;
         T m_value;
         int m_shaderId;
-        int m_location;
+        int m_location = -1;
 
         void setUniform(const T& newValue) {
             if constexpr (std::is_same_v<T, float>) {
@@ -75,12 +73,11 @@ class Uniform {
             } else if constexpr (std::is_same_v<T, Vec4<float>>) {
                 GLC(glUniform4f(m_location, newValue.x, newValue.y, newValue.z, newValue.w));
             } else if constexpr (std::is_same_v<T, Mat4>) {
-                GLC(glUniformMatrix4fv(m_location, 1, GL_FALSE, newValue.m));
-            }
-            else {
+                GLC(glUniformMatrix4fv(m_location, 1, GL_FALSE, newValue.m.data()));
+            } else {
                 static_assert(sizeof(T) == 0, "Unsupported uniform type");
             }
         }
 };
 
-}
+} // namespace shimera

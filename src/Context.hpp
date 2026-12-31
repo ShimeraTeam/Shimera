@@ -26,7 +26,8 @@ namespace shimera {
  * Owns library-wide GL setup. Create it ONCE, after the host window exists.
  *
  * Loading GL function pointers requires a current context, and only the host can make one.
- * So create() detects the mistake and throws a message naming the call they are missing, per library.
+ * So create() detects the mistake and throws a message naming the call they are missing, per
+ * library.
  */
 class Context {
     public:
@@ -39,10 +40,10 @@ class Context {
         Context(const Context&) = delete;
         Context& operator=(const Context&) = delete;
 
-        [[nodiscard]] static std::string getRendererInfo() ;
+        [[nodiscard]] static std::string getRendererInfo();
 
     private:
         Context();
 };
 
-}
+} // namespace shimera

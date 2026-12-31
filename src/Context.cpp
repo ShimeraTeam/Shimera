@@ -34,7 +34,7 @@ const char* glString(const GLenum name) {
     return value != nullptr ? value : "unknown";
 }
 
-}
+} // namespace
 
 Context Context::create() {
     return {}; // braced initializer list
@@ -57,7 +57,7 @@ Context::Context() {
         glewExperimental = GL_TRUE;
         if (const GLenum error = glewInit(); error != GLEW_OK) {
             throw InitError(std::string("shimera: could not load OpenGL functions: ")
-                + reinterpret_cast<const char*>(glewGetErrorString(error)));
+                            + reinterpret_cast<const char*>(glewGetErrorString(error)));
         }
         g_functionsLoaded = true;
     }

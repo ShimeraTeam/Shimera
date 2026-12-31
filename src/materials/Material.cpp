@@ -55,15 +55,9 @@ void Material::applyRenderState() const {
 
     GLC(glEnable(GL_BLEND));
     switch (m_blend) {
-        case Blend::Alpha:
-            GLC(glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA));
-            break;
-        case Blend::Additive:
-            GLC(glBlendFunc(GL_ONE, GL_ONE));
-            break;
+        case Blend::Alpha: GLC(glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)); break;
+        case Blend::Additive: GLC(glBlendFunc(GL_ONE, GL_ONE)); break;
         case Blend::Premultiplied:
-        default:
-            GLC(glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA));
-            break;
+        default: GLC(glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)); break;
     }
 }

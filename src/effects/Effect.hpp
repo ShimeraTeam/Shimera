@@ -49,7 +49,8 @@ class Effect {
 
         // Draws into whichever framebuffer is currently bound.
         virtual void render(const GLTexture& input) = 0;
-        // Draws into `target`. Leaves it bound, the pipeline owns what comes next. (if we ever need that)
+        // Draws into `target`. Leaves it bound, the pipeline owns what comes next. (if we ever need
+        // that)
         virtual void render(const GLTexture& input, GLFramebuffer& target) = 0;
 
         virtual void updateUniforms() = 0;
@@ -78,4 +79,4 @@ class Effect {
         bool m_pipelineHdr = false;
 };
 
-}
+} // namespace shimera

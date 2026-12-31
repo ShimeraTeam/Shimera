@@ -30,4 +30,4 @@ class Vec2 {
         }
 };
 
-}
+} // namespace shimera

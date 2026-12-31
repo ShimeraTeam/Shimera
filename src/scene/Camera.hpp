@@ -32,24 +32,21 @@ namespace shimera {
  * which keeps them free to use their own maths library without a conversion layer.
  */
 struct Camera {
-    Mat4 view{};
-    Mat4 projection{};
-    Vec3<float> position{0.0f, 0.0f, 0.0f};
+        Mat4 view{};
+        Mat4 projection{};
+        Vec3<float> position{0.0f, 0.0f, 0.0f};
 
-    /** Adopt the host's own matrices instead of computing our own.
-     *
-     * This allows to draw object inside a host lib's scene and also the ability
-     * to use the host's depth buffer. */
-    static Camera fromMatrices(const Mat4& view, const Mat4& projection, const Vec3<float>& position);
+        /** Adopt the host's own matrices instead of computing our own.
+         *
+         * This allows to draw object inside a host lib's scene and also the ability
+         * to use the host's depth buffer. */
+        static Camera fromMatrices(const Mat4& view, const Mat4& projection,
+                                   const Vec3<float>& position);
 
-    // Builds its own matrices. Fine when nothing else draws 3D into the same target.
-    static Camera perspective(const Vec3<float>& position,
-                              const Vec3<float>& target,
-                              const Vec3<float>& up,
-                              float fovYDegrees,
-                              float aspect,
-                              float nearPlane = 0.1f,
-                              float farPlane = 100.0f);
+        // Builds its own matrices. Fine when nothing else draws 3D into the same target.
+        static Camera perspective(const Vec3<float>& position, const Vec3<float>& target,
+                                  const Vec3<float>& up, float fovYDegrees, float aspect,
+                                  float nearPlane = 0.1f, float farPlane = 100.0f);
 };
 
-}
+} // namespace shimera

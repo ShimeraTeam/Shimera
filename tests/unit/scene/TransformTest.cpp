@@ -6,6 +6,8 @@
 using namespace shimera;
 using shimera::test::transformPoint;
 
+namespace {
+
 TEST(Transform, IsIdentity_WhenDefault) {
     EXPECT_EQ(Transform{}.toMatrix(), test::identity());
 }
@@ -58,3 +60,5 @@ TEST(Transform, ScalesThenRotatesThenTranslates) {
     // (1, 0, 0) -> scale (2, 0, 0) -> rotate (0, 2, 0) -> translate (10, 2, 0)
     EXPECT_POINT_NEAR(transformPoint(transform.toMatrix(), 1.0f, 0.0f, 0.0f), 10.0f, 2.0f, 0.0f);
 }
+
+} // namespace

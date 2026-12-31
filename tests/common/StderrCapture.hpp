@@ -28,4 +28,4 @@ class StderrCapture {
 
 constexpr const char* kMissingUniform = "not found in shader";
 
-}
+} // namespace shimera::test
