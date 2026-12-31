@@ -9,10 +9,10 @@
 
 #include "ContextTest.hpp"
 #include "GL/GLShader.hpp"
-#include "StderrCapture.hpp"
+#include "LogCapture.hpp"
 
 using namespace shimera;
-using shimera::test::StderrCapture;
+using shimera::test::LogCapture;
 
 namespace {
 
@@ -193,20 +193,20 @@ TEST_F(GLShaderTest, UploadsEveryUniformType) {
     EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 }
 
-TEST_F(GLShaderTest, ReportsMissingUniform_OnStderr) {
+TEST_F(GLShaderTest, ReportsMissingUniform_OnTheLog) {
     const auto shader = GLShader::fromMemory(kVertex, kFragment, "uniforms");
-    const StderrCapture stderrCapture;
+    const LogCapture logCapture;
     shader->setUniform("u_missing", 1.0f);
-    EXPECT_NE(stderrCapture.text().find("'u_missing' not found in shader 'uniforms'"),
+    EXPECT_NE(logCapture.text().find("'u_missing' not found in shader 'uniforms'"),
               std::string::npos)
-        << stderrCapture.text();
+        << logCapture.text();
 }
 
 TEST_F(GLShaderTest, StaysQuiet_WhenTryingMissingUniform) {
     const auto shader = GLShader::fromMemory(kVertex, kFragment, "uniforms");
-    const StderrCapture stderrCapture;
+    const LogCapture logCapture;
     EXPECT_FALSE(shader->trySetUniform("u_missing", 1.0f));
-    EXPECT_EQ(stderrCapture.text(), "");
+    EXPECT_EQ(logCapture.text(), "");
 }
 
 } // namespace

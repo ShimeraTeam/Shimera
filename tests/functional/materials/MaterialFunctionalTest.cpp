@@ -5,10 +5,10 @@
 #include <vector>
 
 #include "ContextTest.hpp"
-#include "StderrCapture.hpp"
+#include "LogCapture.hpp"
 
 using namespace shimera;
-using shimera::test::StderrCapture;
+using shimera::test::LogCapture;
 
 namespace {
 
@@ -93,10 +93,10 @@ TYPED_TEST(MaterialFunctionalTest, ReportsItsName) {
 
 TYPED_TEST(MaterialFunctionalTest, FindsEveryUniform) {
     TypeParam material;
-    const StderrCapture stderrCapture;
+    const LogCapture logCapture;
     this->renderFrames(material);
-    EXPECT_EQ(stderrCapture.text().find(test::kMissingUniform), std::string::npos)
-        << stderrCapture.text();
+    EXPECT_EQ(logCapture.text().find(test::kMissingUniform), std::string::npos)
+        << logCapture.text();
 }
 
 TYPED_TEST(MaterialFunctionalTest, RendersWithoutGLError_AtDefaultParameters) {
