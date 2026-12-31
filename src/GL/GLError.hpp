@@ -47,7 +47,7 @@ namespace shimera {
 // Drains the GL error queue so the next logGLCall() reports only what x itself caused.
 EXPORT void clearGLErrors();
 
-// Returns false and writes to stderr if the queue is non-empty.
+// Returns false and writes the first error to shimera::log() if the queue is non-empty.
 EXPORT bool logGLCall(const char* function, const char* file, int line);
 
 } // namespace shimera

@@ -21,13 +21,13 @@
 #include "GL/GLError.hpp"
 #include "GL/GLStateGuard.hpp"
 
-#include <iostream>
 #include <optional>
 #include <stdexcept>
 #include <variant>
 #include <vector>
 
 #include "common/File.hpp"
+#include "common/Log.hpp"
 #include "uniform/Vec2.inl"
 #include "uniform/Vec3.inl"
 #include "uniform/Vec4.inl"
@@ -176,7 +176,8 @@ int GLShader::uniformLocation(const std::string& uniform) {
 
 void GLShader::setUniform(const std::string& name, const UniformValue& value) {
     if (!trySetUniform(name, value))
-        std::cerr << "shimera: uniform '" << name << "' not found in shader '" << m_name << "'\n";
+        detail::logLine(LogLevel::Warning, "GLShader",
+                        "uniform '" + name + "' not found in shader '" + m_name + "'");
 }
 
 bool GLShader::trySetUniform(const std::string& name, const UniformValue& value) {

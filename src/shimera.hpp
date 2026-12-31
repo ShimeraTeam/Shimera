@@ -25,6 +25,7 @@
 #include "GL/GLMesh.hpp"
 #include "GL/GLTexture.hpp"
 #include "common/Color.inl"
+#include "common/Log.hpp"
 #include "effects/AtmosphericScattering.hpp"
 #include "effects/Brightness.hpp"
 #include "effects/ColorTint.hpp"

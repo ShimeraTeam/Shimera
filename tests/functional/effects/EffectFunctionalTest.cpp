@@ -5,11 +5,11 @@
 
 #include "ContextTest.hpp"
 #include "EffectParameters.hpp"
-#include "StderrCapture.hpp"
+#include "LogCapture.hpp"
 
 using namespace shimera;
 using shimera::test::EffectParameters;
-using shimera::test::StderrCapture;
+using shimera::test::LogCapture;
 
 namespace {
 
@@ -71,10 +71,10 @@ TYPED_TEST(EffectFunctionalTest, FindsEveryUniform) {
     GLFramebuffer target(this->kWidth, this->kHeight);
     test::giveInputs(pipeline.get<TypeParam>(), depth);
 
-    const StderrCapture stderrCapture;
+    const LogCapture logCapture;
     pipeline.render(input, target, &depth);
-    EXPECT_EQ(stderrCapture.text().find(test::kMissingUniform), std::string::npos)
-        << stderrCapture.text();
+    EXPECT_EQ(logCapture.text().find(test::kMissingUniform), std::string::npos)
+        << logCapture.text();
 }
 
 TYPED_TEST(EffectFunctionalTest, RendersWithoutGLError_AtDefaultParameters) {
@@ -139,12 +139,12 @@ class EffectChainFunctionalTest : public ContextTest {
             GLFramebuffer target(kWidth, kHeight);
             giveAllInputs(pipeline, depth, AllEffects{});
 
-            const StderrCapture stderrCapture;
+            const LogCapture logCapture;
             for (int frame = 0; frame < kFrames; ++frame)
                 EXPECT_NO_THROW(pipeline.render(input, target, &depth));
             EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
-            EXPECT_EQ(stderrCapture.text().find(test::kMissingUniform), std::string::npos)
-                << stderrCapture.text();
+            EXPECT_EQ(logCapture.text().find(test::kMissingUniform), std::string::npos)
+                << logCapture.text();
         }
 };
 
