@@ -326,6 +326,15 @@ for _, level in ipairs({"integration", "functional"}) do
     end
 end
 
+if os.isfile(path.join(os.projectdir(), "tests", "resilience", "ResilienceMain.cpp")) then
+target("resilience")
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/resilience/ResilienceMain.cpp")
+    add_deps("shimera-glfw")
+    add_packages("glfw")
+end
+
 if has_tests("benchmark") then
     for _, host in ipairs(enabled_hosts()) do
         target(host .. "-benchmarks")
